@@ -66,10 +66,11 @@ public class LiveSessionService {
         int capped = Math.max(1, Math.min(limit, MAX_LEADERBOARD));
         var shown = livePresent.getState(surveyId);
         if (shown == null) return List.of();
-        var slides = surveys.findPageLayout(surveyId).map(SurveyPages::questionsInPageOrder).orElse(List.of());
+        var slides = surveys.findPageLayout(surveyId).map(SurveyPages::liveSlides).orElse(List.of());
         boolean shownClosed = "reveal".equals(shown.phase()) || "results".equals(shown.phase());
         int firstHidden = Math.min(slides.size(), shownClosed ? shown.index() + 1 : shown.index());
-        var hidden = slides.subList(firstHidden, slides.size()).stream().map(q -> q.id).toList();
+        var hidden = slides.subList(firstHidden, slides.size()).stream()
+            .flatMap(List::stream).map(q -> q.id).toList();
         return responses.leaderboard(surveyId, current.get().id, hidden, capped).stream()
             .map(row -> new LeaderboardEntryDto((String) row[0], ((Number) row[1]).longValue()))
             .toList();

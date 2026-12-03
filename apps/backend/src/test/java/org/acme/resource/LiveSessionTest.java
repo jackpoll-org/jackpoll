@@ -284,21 +284,29 @@ class LiveSessionTest {
     }
 
     private String[] createPagedQuiz() {
+        return createPagedQuiz("");
+    }
+
+    private String[] createPagedQuiz(String extraSettings) {
         String id = given().contentType(ContentType.JSON)
             .body("{\"title\":\"Paged\"}")
             .when().post(SURVEYS)
             .then().statusCode(201).extract().path("data.id");
         String p = id.substring(0, 8);
-        savePagedQuiz(id, p, "p1", "p2");
+        savePagedQuiz(id, p, "p1", "p2", extraSettings);
         return new String[] {id, "late-" + p, "early-" + p, p};
     }
 
     private void savePagedQuiz(String id, String p, String firstPage, String secondPage) {
+        savePagedQuiz(id, p, firstPage, secondPage, "");
+    }
+
+    private void savePagedQuiz(String id, String p, String firstPage, String secondPage, String extraSettings) {
         given().contentType(ContentType.JSON)
             .body("""
                 {
                   "title": "Paged", "status": "published",
-                  "settings": {"isQuiz": true, "liveMode": true, "allowMultipleResponses": true},
+                  "settings": {"isQuiz": true, "liveMode": true, "allowMultipleResponses": true%4$s},
                   "sections": [{"id":"%2$s-%1$s","title":"First","order":0},{"id":"%3$s-%1$s","title":"Second","order":1}],
                   "questions": [
                     {"id":"late-%1$s","type":"multiple-choice","title":"Late","required":false,"order":0,
@@ -309,7 +317,7 @@ class LiveSessionTest {
                      "options":[{"id":"ok-early-%1$s","label":"Right"},{"id":"no-early-%1$s","label":"Wrong"}]}
                   ]
                 }
-                """.formatted(p, firstPage, secondPage))
+                """.formatted(p, firstPage, secondPage, extraSettings))
             .when().put(SURVEYS + "/" + id)
             .then().statusCode(200);
     }
@@ -471,6 +479,10 @@ class LiveSessionTest {
     }
 
     private String[] createTwoQuestionQuiz() {
+        return createTwoQuestionQuiz("");
+    }
+
+    private String[] createTwoQuestionQuiz(String extraSettings) {
         String id = given().contentType(ContentType.JSON)
             .body("{\"title\":\"Two\"}")
             .when().post(SURVEYS)
@@ -480,7 +492,7 @@ class LiveSessionTest {
             .body("""
                 {
                   "title": "Two", "status": "published",
-                  "settings": {"isQuiz": true, "liveMode": true, "allowMultipleResponses": true},
+                  "settings": {"isQuiz": true, "liveMode": true, "allowMultipleResponses": true%2$s},
                   "questions": [
                     {"id":"a-%1$s","type":"multiple-choice","title":"A","required":false,
                       "order":0,"points":100,"correctAnswers":["a1-%1$s"],
@@ -490,7 +502,7 @@ class LiveSessionTest {
                       "options":[{"id":"b1-%1$s","label":"Right"},{"id":"b2-%1$s","label":"Wrong"}]}
                   ]
                 }
-                """.formatted(p))
+                """.formatted(p, extraSettings))
             .when().put(SURVEYS + "/" + id)
             .then().statusCode(200);
         return new String[] {id, "a-" + p, "a1-" + p, "b-" + p, "b1-" + p};
@@ -553,5 +565,48 @@ class LiveSessionTest {
         show(quiz, 1, "reveal");
         given().when().get(SURVEYS + "/" + quiz[0] + "/live/leaderboard")
             .then().statusCode(200).body("data[0].name", equalTo("Mo"));
+    }
+
+    @Test
+    @TestSecurity(user = "owner-live-page")
+    void aLivePageTakesEveryAnswerOnItAndScoresThemTogether() {
+        var quiz = createTwoQuestionQuiz(", \"livePages\": true");
+        startSession(quiz[0]);
+        assertEquals(201, submitBoth(quiz, "Eve"));
+        assertEquals(null, liveScore(quiz, "Eve", quiz[3]));
+        show(quiz, "reveal");
+
+        assertEquals(200, (int) liveScore(quiz, "Eve"));
+        assertEquals(200, (int) liveScore(quiz, "Eve", quiz[1]));
+        assertEquals(200, (int) liveScore(quiz, "Eve", quiz[3]));
+        given().when().get(SURVEYS + "/" + quiz[0] + "/live/leaderboard")
+            .then().statusCode(200)
+            .body("data[0].name", equalTo("Eve"))
+            .body("data[0].score", equalTo(200));
+    }
+
+    @Test
+    @TestSecurity(user = "owner-live-page-order")
+    void liveIndexesCountPagesWhenLivePagesIsOn() {
+        var quiz = createPagedQuiz(", \"livePages\": true");
+        String survey = quiz[0];
+        String p = quiz[3];
+        startSession(survey);
+
+        assertEquals(400, pickOn(survey, quiz[1], "Ada", "ok-late-" + p));
+        show(new String[] {survey}, 1, "question");
+        assertEquals(201, pickOn(survey, quiz[1], "Ada", "ok-late-" + p));
+        assertEquals(null, liveScore(new String[] {survey}, "Ada", quiz[1]));
+        show(new String[] {survey}, 1, "reveal");
+        assertEquals(100, (int) liveScore(new String[] {survey}, "Ada", quiz[1]));
+    }
+
+    @Test
+    @TestSecurity(user = "owner-live-page-twice")
+    void aPlayerAnswersALivePageOnlyOnce() {
+        var quiz = createTwoQuestionQuiz(", \"livePages\": true");
+        startSession(quiz[0]);
+        assertEquals(201, pickOn(quiz[0], quiz[1], "Eve", quiz[2]));
+        assertEquals(400, pickOn(quiz[0], quiz[3], "Eve", quiz[4]));
     }
 }

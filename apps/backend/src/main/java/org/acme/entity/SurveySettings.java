@@ -110,6 +110,8 @@ public class SurveySettings {
     /** Live mode: participants' phones show only the answer buttons, not the
      *  question text — the presenter screen carries the question. */
     public boolean liveHideQuestionOnDevices;
+    /** Live mode: the host opens a whole page at a time instead of one question. */
+    public boolean livePages;
 
     /** Custom chart color palette (CSS colors, in cycle order); null = theme default. */
     public java.util.List<String> colorPalette;

@@ -25,15 +25,32 @@ import { altchaChallengeUrl, getLiveScoreApi } from "@/app/lib/survey/api";
 import { validCaptcha } from "@/app/lib/survey/captcha";
 import { getClientId } from "@/app/lib/survey/client-id";
 import { prefersReducedMotion } from "@/app/lib/survey/a11y";
-import { validateAnswer, type AnswerValue } from "@/app/lib/survey/validation";
+import { isEmpty, validateAnswer, type AnswerValue } from "@/app/lib/survey/validation";
+import { isAnswerable } from "@/app/lib/survey/content-block";
+import type { SurveyPage } from "@/app/lib/survey/pagination";
 import type { Question, Survey } from "@/app/types/survey";
 import { useTranslation } from "@/app/i18n/context";
 import { localizeServerError } from "@/app/i18n/server-errors";
 import { AltchaWidget } from "@/app/components/survey-player/altcha-widget";
-import { isInfoSlide, liveSlides } from "@/app/lib/live/slides";
+import { isInfoSlide, liveSlides, questionNumber } from "@/app/lib/live/slides";
+import { PageSlideForm } from "./page-slide-form";
 
 // Big tap-to-answer buttons for single-choice questions (quiz feel, #97).
 const BIG_CHOICE_TYPES = new Set<Question["type"]>(["multiple-choice", "dropdown"]);
+
+function askedQuestions(slide: SurveyPage | undefined): Question[] {
+  return slide?.questions.filter((q) => isAnswerable(q.type)) ?? [];
+}
+
+/** A slide counts as a poll when none of its questions is scored. */
+function isPollSlide(slide: SurveyPage | undefined): boolean {
+  return !!slide && askedQuestions(slide).every(isPoll);
+}
+
+/** Several questions score together, so their points are not one right or wrong. */
+function scoresTogether(slide: SurveyPage | undefined): boolean {
+  return askedQuestions(slide).length > 1;
+}
 
 /** Time-to-answer for the speed bonus (module-level so it's clearly a callback). */
 function elapsedSince(startedAt: number | null): number | undefined {
@@ -57,7 +74,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
   const hideQuestion = !!survey.settings.liveHideQuestionOnDevices;
   const [index, setIndex] = useState<number | null>(null);
   const [phase, setPhase] = useState<LivePhase>("lobby");
-  const [value, setValue] = useState<AnswerValue>(undefined);
+  const [values, setValues] = useState<Record<string, AnswerValue>>({});
   const [answeredIndex, setAnsweredIndex] = useState<number | null>(null);
   const [unscored, setUnscored] = useState<{ index: number; questionId: string } | null>(null);
   const [scoreFailed, setScoreFailed] = useState(false);
@@ -117,7 +134,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
   useLivePresence(survey.id, true, (state) => {
     setIndex((prev) => {
       if (prev !== state.index) {
-        setValue(undefined);
+        setValues({});
         setAnsweredIndex(null);
         setLastScore(null);
         // Timer starts once the real "question" phase arrives, not on index
@@ -134,8 +151,20 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
     });
   });
 
-  const question = index != null ? questions[index] : undefined;
-  const info = isInfoSlide(question);
+  const slide = index != null ? questions[index] : undefined;
+  const question = slide?.questions[0];
+  const isPage = (slide?.questions.length ?? 0) > 1;
+  const numbering = questionNumber(questions, index ?? 0);
+  const heading = isPage
+    ? slide?.title ||
+      t("live.pageOf", { current: String(numbering.current), total: String(numbering.total) })
+    : question?.title || t("player.untitledQuestion");
+  // A page shows its question titles even when phones hide the question text,
+  // so participants can tell its questions apart.
+  const showHeading = (isPage || !hideQuestion) && !!heading;
+  const setAnswer = (questionId: string, answer: AnswerValue) =>
+    setValues((prev) => ({ ...prev, [questionId]: answer }));
+  const info = isInfoSlide(slide);
   const answered = answeredIndex === index;
 
   // Countdown tick in the last 3 seconds, mirroring the host's cue.
@@ -171,13 +200,16 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
         if (cancelled) return;
         if (res.success && res.data) {
           const gained = res.data.score ?? 0;
-          const poll = isPoll(survey.questions.find((q) => q.id === unscored.questionId));
+          const poll = isPollSlide(questions[unscored.index]);
+          const together = scoresTogether(questions[unscored.index]);
           setUnscored(null);
           setTotal((prevTotal) => prevTotal + gained);
-          setStreak((prevStreak) => (gained > 0 ? prevStreak + 1 : poll ? prevStreak : 0));
+          if (!together) {
+            setStreak((prevStreak) => (gained > 0 ? prevStreak + 1 : poll ? prevStreak : 0));
+          }
           if (current) {
             setLastScore(gained);
-            if (poll) return;
+            if (poll || together) return;
             if (gained > 0) playCorrect();
             else playWrong();
           }
@@ -195,11 +227,23 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, index, unscored]);
 
-  async function send(answer: AnswerValue) {
-    if (!question || expired) return;
-    const error = validateAnswer(question, answer, t);
-    if (error) {
-      toast.error(error);
+  async function send(answers: Record<string, AnswerValue>) {
+    if (!slide || !question || expired) return;
+    const asked = slide.questions.filter((q) => isAnswerable(q.type));
+    for (const q of asked) {
+      const error = validateAnswer(q, answers[q.id], t);
+      if (error) {
+        toast.error(isPage ? `${q.title || t("player.untitledQuestion")}: ${error}` : error);
+        return;
+      }
+    }
+    const sent = isPage
+      ? asked
+          .filter((q) => !isEmpty(answers[q.id]))
+          .map((q) => ({ questionId: q.id, value: answers[q.id] }))
+      : [{ questionId: question.id, value: answers[question.id] }];
+    if (sent.length === 0) {
+      toast.error(t("live.answerFirst"));
       return;
     }
     if (requireCaptcha && !captcha) {
@@ -208,7 +252,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
     }
     try {
       await submit.mutateAsync({
-        answers: [{ questionId: question.id, value: answer }],
+        answers: sent,
         respondentName: asksName && name.trim() ? name.trim() : undefined,
         respondentToken: asksToken ? token.trim() : undefined,
         durationMs: elapsedSince(startedAt),
@@ -219,7 +263,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
       setAnsweredIndex(index);
       if (index != null) {
         setScoreFailed(false);
-        setUnscored({ index, questionId: question.id });
+        setUnscored({ index, questionId: sent[0].questionId });
       }
     } catch (err) {
       if (asksToken && err instanceof Error && err.message === localizeServerError("This token is not valid.")) {
@@ -347,11 +391,9 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
     const correct = (lastScore ?? 0) > 0;
     return (
       <Card>
-        {!hideQuestion && (
+        {showHeading && (
           <CardHeader>
-            <CardTitle className="text-base font-medium">
-              {question.title || t("player.untitledQuestion")}
-            </CardTitle>
+            <CardTitle className="text-base font-medium">{heading}</CardTitle>
           </CardHeader>
         )}
         <CardContent>
@@ -361,13 +403,21 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
                 <X className="size-12 text-muted-foreground" />
                 <p className="text-lg font-bold">{t("live.noAnswer")}</p>
               </>
-            ) : isPoll(question) ? (
+            ) : isPollSlide(slide) ? (
               <>
                 <Check className="size-12 text-muted-foreground" />
                 <p className="text-lg font-bold">{t("live.answerSent")}</p>
               </>
             ) : lastScore == null ? (
               !scoreFailed && <Spinner className="size-6 text-muted-foreground" />
+            ) : scoresTogether(slide) ? (
+              <>
+                <Check className="size-12 text-muted-foreground" />
+                <p className="text-lg font-bold">{t("live.pagePoints")}</p>
+                <p className="flex items-baseline text-2xl font-black tabular-nums">
+                  +<CountUp value={lastScore} />
+                </p>
+              </>
             ) : correct ? (
               <>
                 <Check className="size-12 text-green-600" />
@@ -416,11 +466,9 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
   if (answered) {
     return (
       <Card>
-        {!hideQuestion && (
+        {showHeading && (
           <CardHeader>
-            <CardTitle className="text-base font-medium">
-              {question.title || t("player.untitledQuestion")}
-            </CardTitle>
+            <CardTitle className="text-base font-medium">{heading}</CardTitle>
           </CardHeader>
         )}
         <CardContent>
@@ -438,14 +486,16 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
   }
 
   // Quiz single-choice → big tap-to-answer buttons.
-  const bigButtons = isQuiz && BIG_CHOICE_TYPES.has(question.type);
+  const bigButtons = isQuiz && !isPage && BIG_CHOICE_TYPES.has(question.type);
   const options = question.options ?? [];
 
   return (
     <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
-          {hideQuestion ? (
+          {isPage ? (
+            <CardTitle className="text-lg font-semibold">{heading}</CardTitle>
+          ) : hideQuestion ? (
             <CardTitle className="text-sm font-medium text-muted-foreground">
               {t("live.lookAtScreen")}
             </CardTitle>
@@ -456,7 +506,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
           )}
           <TimerRing remaining={remaining} fraction={timerFraction} />
         </div>
-        {!hideQuestion && question.description && (
+        {!isPage && !hideQuestion && question.description && (
           <p className="text-sm text-muted-foreground">{question.description}</p>
         )}
       </CardHeader>
@@ -479,7 +529,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
                   type="button"
                   aria-label={opt.label}
                   disabled={submit.isPending}
-                  onClick={() => send(opt.id)}
+                  onClick={() => send({ [question.id]: opt.id })}
                   className={`flex min-h-28 items-center justify-center rounded-xl text-white transition-[color,background-color,transform] duration-150 active:scale-95 disabled:opacity-60 ${tile.color}`}
                 >
                   <tile.Shape className="size-12" strokeWidth={2.5} aria-hidden />
@@ -489,11 +539,21 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
           </div>
         ) : (
           <>
-            {(() => {
-              const { Preview } = getQuestionTypeDefinition(question.type);
-              return <Preview question={question} value={value} onChange={setValue} />;
-            })()}
-            <Button onClick={() => send(value)} disabled={submit.isPending}>
+            {isPage ? (
+              <PageSlideForm questions={slide.questions} values={values} onChange={setAnswer} />
+            ) : (
+              (() => {
+                const { Preview } = getQuestionTypeDefinition(question.type);
+                return (
+                  <Preview
+                    question={question}
+                    value={values[question.id]}
+                    onChange={(answer) => setAnswer(question.id, answer)}
+                  />
+                );
+              })()
+            )}
+            <Button onClick={() => send(values)} disabled={submit.isPending}>
               {submit.isPending && <Spinner className="size-4" />}
               {t("live.submitAnswer")}
             </Button>

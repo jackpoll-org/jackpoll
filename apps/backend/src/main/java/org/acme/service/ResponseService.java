@@ -265,16 +265,17 @@ public class ResponseService {
         if (shown != null && !"question".equals(shown.phase())) {
             throw badRequest("This question is no longer open.");
         }
-        var slides = shown != null ? SurveyPages.questionsInPageOrder(survey) : List.<Question>of();
-        String shownQuestionId = shown != null && shown.index() < slides.size()
-            ? slides.get(shown.index()).id : null;
-        if (livePlayer && response.sessionId != null && shownQuestionId == null) {
+        var slides = shown != null ? SurveyPages.liveSlides(survey) : List.<List<Question>>of();
+        var shownQuestionIds = shown != null && shown.index() < slides.size()
+            ? slides.get(shown.index()).stream().map(q -> q.id).collect(java.util.stream.Collectors.toSet())
+            : null;
+        if (livePlayer && response.sessionId != null && shownQuestionIds == null) {
             throw badRequest("This question is not open yet.");
         }
         var values = new java.util.HashMap<String, Object>();
         if (req.answers() != null) {
             for (var a : req.answers()) {
-                if (shownQuestionId != null && !shownQuestionId.equals(a.questionId())) continue;
+                if (shownQuestionIds != null && !shownQuestionIds.contains(a.questionId())) continue;
                 if (!acceptsAnswer(content, a.questionId()) || values.containsKey(a.questionId())) continue;
                 var answer = new ResponseAnswer();
                 answer.id = UUID.randomUUID().toString();
@@ -286,12 +287,12 @@ public class ResponseService {
             }
         }
 
-        if (shownQuestionId != null && values.isEmpty()) {
+        if (shownQuestionIds != null && values.isEmpty()) {
             throw badRequest("This question is no longer open.");
         }
         if (livePlayer && response.sessionId != null) {
             responseRepository.lockPlayer(response.sessionId, hashedClientId);
-            if (responseRepository.playerAnswered(surveyId, response.sessionId, hashedClientId, values.keySet())) {
+            if (responseRepository.playerAnswered(surveyId, response.sessionId, hashedClientId, shownQuestionIds)) {
                 throw new org.acme.exception.SpamRejectedException("You have already answered this question.");
             }
         }
@@ -313,8 +314,8 @@ public class ResponseService {
                 long limitMs = seconds * 1000L;
                 boolean answeringShownQuestion = shown != null && shown.since() > 0
                     && "question".equals(shown.phase())
-                    && shownQuestionId != null
-                    && values.containsKey(shownQuestionId);
+                    && shownQuestionIds != null
+                    && values.keySet().stream().anyMatch(shownQuestionIds::contains);
                 long elapsed = answeringShownQuestion ? System.currentTimeMillis() - shown.since() : limitMs;
                 response.score = QuizScoring.speedAdjusted(response.score, elapsed, limitMs);
             }
@@ -846,15 +847,20 @@ public class ResponseService {
         var session = liveSessionRepository.findCurrent(surveyId).orElse(null);
         if (shown == null || hashed == null || session == null) return new LiveScoreDto(null);
         boolean shownClosed = "reveal".equals(shown.phase()) || "results".equals(shown.phase());
-        var slides = SurveyPages.questionsInPageOrder(survey);
+        var slides = SurveyPages.liveSlides(survey);
         int target = questionId == null ? (shownClosed ? shown.index() : -1)
-            : slides.stream().map(q -> q.id).toList().indexOf(questionId);
+            : java.util.stream.IntStream.range(0, slides.size())
+                .filter(i -> slides.get(i).stream().anyMatch(q -> q.id.equals(questionId)))
+                .findFirst().orElse(-1);
         if (target < 0 || target >= slides.size() || target > shown.index()
             || (target == shown.index() && !shownClosed)) {
             return new LiveScoreDto(null);
         }
-        return new LiveScoreDto(responseRepository.playerScore(
-            surveyId, session.id, hashed, slides.get(target).id));
+        var scoredIds = questionId != null ? List.of(questionId) : slides.get(target).stream().map(q -> q.id).toList();
+        return new LiveScoreDto(scoredIds.stream()
+            .map(id -> responseRepository.playerScore(surveyId, session.id, hashed, id))
+            .filter(java.util.Objects::nonNull)
+            .findFirst().orElse(null));
     }
 
     public StudentResultDto studentResult(String surveyId, String code) {

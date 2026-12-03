@@ -51,6 +51,8 @@ Quiz settings for a quiz people take just to learn: `showCorrectAnswers: "with-a
 
 Buttons on the screen after submitting: `completionButtons` is an ordered list (at most 10) of `{"id", "label", "action", "url", "newTab", "enabled"}`. `action` is `"url"` (opens `url`, an http(s) address of at most 2048 characters; a bare host gets `https://`), `"close"` (tries to close the tab and otherwise tells the respondent they can close it; hidden in embeds) or `"restart"` (starts a new response; shown only when another response is allowed). Labels are at most 80 characters; disabled buttons and buttons without a label or a valid link are not shown. They appear above the `redirectUrl` "Continue" button. `"hideSubmitAnother": true` hides "Submit another response", and `submitAnotherLabel` renames it.
 
+In live mode (`"liveMode": true`) the host opens one question at a time; with `"livePages": true` the host opens a whole page instead, participants answer all its questions in one submission, and a live quiz scores that page together.
+
 `"shuffleQuestions": true` shuffles the questions within each page (content blocks and questions used by conditional logic or piping stay in place and split the shuffle) and `"shuffleOptions": true` shuffles the options of `multiple-choice`, `checkboxes` and `dropdown` questions; each respondent keeps the same order in their browser, and live mode never shuffles.
 
 Question types: `short-answer`, `long-answer`, `multiple-choice`, `checkboxes`, `dropdown`, `multiple-choice-grid`, `checkbox-grid`, `rating-grid`, `file-upload`, `slider`, `rating`, `date`, `ranking`, `signature`, `wordcloud`, `content` (text/image block without an answer).

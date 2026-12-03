@@ -187,6 +187,8 @@ export interface SurveySettings {
   liveQuestionSeconds?: number | null;
   /** Live mode: phones show only the answer buttons, not the question text. */
   liveHideQuestionOnDevices?: boolean;
+  /** Live mode: the host opens a whole page at a time instead of one question. */
+  livePages?: boolean;
   /** Custom chart color palette (CSS colors, in cycle order); unset = theme default. */
   colorPalette?: string[] | null;
   ogShowTitle?: boolean;

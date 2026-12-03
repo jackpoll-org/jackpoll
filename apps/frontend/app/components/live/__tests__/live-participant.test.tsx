@@ -176,4 +176,59 @@ describe("LiveParticipant", () => {
     expect(screen.queryByLabelText("player.yourName")).toBeNull();
     expect(screen.getByText("Q1")).toBeTruthy();
   });
+
+  describe("with livePages", () => {
+    const paged = {
+      ...survey({ isQuiz: true, livePages: true }),
+      questions: [
+        { id: "q1", type: "short-answer", title: "Light in water travels", required: false, order: 0 },
+        { id: "q2", type: "short-answer", title: "Why?", required: false, order: 1 },
+      ],
+    } as unknown as Survey;
+
+    function joinAndOpenPage() {
+      render(<LiveParticipant survey={paged} />);
+      fireEvent.change(screen.getByLabelText("player.yourName"), { target: { value: "Ada" } });
+      fireEvent.click(screen.getByRole("button", { name: "live.join" }));
+      act(() => mocks.presence?.({ index: 0, phase: "question" }));
+    }
+
+    it("answers every question of the page in one submission and scores it on reveal", async () => {
+      joinAndOpenPage();
+      expect(screen.getByText("Light in water travels")).toBeTruthy();
+      expect(screen.getByText("Why?")).toBeTruthy();
+      fireEvent.change(screen.getAllByLabelText("answer")[0], { target: { value: "slower" } });
+      fireEvent.change(screen.getAllByLabelText("answer")[1], { target: { value: "refraction" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "live.submitAnswer" }));
+      });
+      expect(mocks.submit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          answers: [
+            { questionId: "q1", value: "slower" },
+            { questionId: "q2", value: "refraction" },
+          ],
+        }),
+      );
+
+      await act(async () => mocks.presence?.({ index: 0, phase: "reveal" }));
+      await waitFor(() => expect(screen.getByText("live.pagePoints")).toBeTruthy());
+      expect(screen.queryByText("live.correct")).toBeNull();
+      expect(playWrong).not.toHaveBeenCalled();
+      expect(mocks.liveScore).toHaveBeenCalledWith("s1", expect.any(String), "q1");
+    });
+
+    it("names an untitled page by its number", () => {
+      joinAndOpenPage();
+      expect(screen.getByText("live.pageOf")).toBeTruthy();
+    });
+
+    it("sends nothing while no question of the page is answered", async () => {
+      joinAndOpenPage();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "live.submitAnswer" }));
+      });
+      expect(mocks.submit).not.toHaveBeenCalled();
+    });
+  });
 });

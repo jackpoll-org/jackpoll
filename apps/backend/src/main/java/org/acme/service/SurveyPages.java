@@ -21,6 +21,13 @@ public final class SurveyPages {
         return pages(survey).stream().flatMap(page -> page.questions().stream()).toList();
     }
 
+    public static List<List<Question>> liveSlides(Survey survey) {
+        if (survey.settings != null && survey.settings.livePages) {
+            return pages(survey).stream().map(Page::questions).filter(questions -> !questions.isEmpty()).toList();
+        }
+        return questionsInPageOrder(survey).stream().map(List::of).toList();
+    }
+
     public static List<Page> pages(Survey survey) {
         var pages = layout(survey);
         var placed = new HashSet<String>();

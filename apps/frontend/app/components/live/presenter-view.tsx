@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isAutoScored, scoresOrder } from "@/app/lib/survey/grading";
+import { scoresOrder } from "@/app/lib/survey/grading";
+import { isAnswerable } from "@/app/lib/survey/content-block";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, ChevronLeft, ChevronRight, Eye, EyeOff, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ChevronLeft, ChevronRight, Eye, EyeOff, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { QuestionResultCard } from "@/app/components/survey-results/question-result-card";
 import { CombinedWordcloudCard } from "@/app/components/survey-results/combined-wordcloud-card";
@@ -18,7 +18,8 @@ import { InfoSlide } from "./info-slide";
 import { SurveyLogo } from "./survey-logo";
 import { brandingStyle } from "@/app/components/survey-player/branding-frame";
 import { TimerRing } from "./timer-ring";
-import { answerTile } from "@/app/lib/live/answer-tiles";
+import { GameAnswerTiles } from "./game-answer-tiles";
+import { PageSlideResults } from "./page-slide-results";
 import { QUIZ_GAME_DEFAULT_SECONDS, isQuizGame } from "@/app/lib/live/quiz-game";
 import { playReveal, playTick } from "@/app/lib/live/sound";
 import { useSurvey, useSurveyResults } from "@/app/hooks/survey";
@@ -31,16 +32,9 @@ import {
   useStartLiveSession,
 } from "@/app/hooks/live";
 import { toast } from "sonner";
-import type { Question, Survey } from "@/app/types/survey";
+import type { Survey } from "@/app/types/survey";
 import { useTranslation } from "@/app/i18n/context";
 import { isInfoSlide, liveSlides, questionNumber } from "@/app/lib/live/slides";
-
-/** The slice of an aggregated question result the presenter tiles read. */
-type QuestionResult = {
-  questionId: string;
-  answered: number;
-  optionCounts?: Record<string, number> | null;
-};
 
 /**
  * Presenter-paced live view (#): the host steps through the questions one at a
@@ -58,50 +52,6 @@ export function PresenterView({ surveyId }: { surveyId: string }) {
   ) : (
     <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
       {surveyQuery.isError ? t("results.loadFailed") : t("common.loading")}
-    </div>
-  );
-}
-
-/** Coloured/shaped answer tiles the presenter shows so participants can read. */
-function GameAnswerTiles({
-  question,
-  result,
-  reveal,
-}: {
-  question: Question;
-  result?: QuestionResult;
-  reveal: boolean;
-}) {
-  const options = question.options ?? [];
-  const scored = isAutoScored(question);
-  const correct = new Set(scored ? (question.correctAnswers ?? []) : []);
-  const counts = result?.optionCounts ?? {};
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {options.map((opt, i) => {
-        const tile = answerTile(i);
-        const isCorrect = correct.has(opt.id);
-        return (
-          <div
-            key={opt.id}
-            className={cn(
-              "relative flex items-center gap-4 rounded-xl px-5 py-6 text-xl font-semibold text-white transition-all duration-300 ease-out",
-              tile.color.split(" ")[0],
-              reveal && scored && !isCorrect && "opacity-40",
-              reveal && isCorrect && `ring-4 ring-offset-2 ${tile.ring}`,
-            )}
-          >
-            <tile.Shape className="size-8 shrink-0" strokeWidth={2.5} aria-hidden />
-            <span className="min-w-0 flex-1 break-words">{opt.label}</span>
-            {reveal && (
-              <span key={opt.id} className="tile-reveal-pop flex shrink-0 items-center gap-2">
-                {isCorrect && <Check className="size-7 shrink-0" />}
-                <span className="tabular-nums text-lg">{counts[opt.id] ?? 0}</span>
-              </span>
-            )}
-          </div>
-        );
-      })}
     </div>
   );
 }
@@ -272,13 +222,23 @@ function PresenterInner({ survey }: { survey: Survey }) {
 
   // One step past the last question is the final overall-results screen.
   const isResults = index >= questions.length;
-  const question = questions[Math.min(index, questions.length - 1)];
+  const slide = questions[Math.min(index, questions.length - 1)];
+  const question = slide.questions[0];
+  const isPage = slide.questions.length > 1;
   const result = results.data?.questions.find(
     (r) => r.questionId === question.id,
   );
+  const pageResults = (results.data?.questions ?? []).filter((r) =>
+    slide.questions.some((q) => q.id === r.questionId && isAnswerable(q.type)),
+  );
+  const answeredCount = isPage
+    ? pageResults.length > 0
+      ? Math.max(...pageResults.map((r) => r.answered))
+      : undefined
+    : result?.answered;
   const atStart = index === 0;
   const atLastQuestion = index === questions.length - 1;
-  const info = !isResults && isInfoSlide(question);
+  const info = !isResults && isInfoSlide(slide);
   const showTimer =
     !isResults && !info && !countdownActive && remaining != null && (!game || stage === "asking");
   const numbering = questionNumber(questions, index);
@@ -307,9 +267,11 @@ function PresenterInner({ survey }: { survey: Survey }) {
     ? t("live.finalResults")
     : game && stage === "standings"
       ? t("live.standings")
-      : info
-        ? question.title
-        : question.title || t("player.untitledQuestion");
+      : isPage
+        ? slide.title
+        : info
+          ? question.title
+          : question.title || t("player.untitledQuestion");
 
   return (
     <div
@@ -323,21 +285,21 @@ function PresenterInner({ survey }: { survey: Survey }) {
             <span className="text-sm text-muted-foreground tabular-nums">
               {info
                 ? t("live.infoSlide")
-                : t("live.questionOf", {
+                : t(survey.settings.livePages ? "live.pageOf" : "live.questionOf", {
                     current: String(numbering.current),
                     total: String(numbering.total),
                   })}
             </span>
           )}
           {showTimer && <TimerRing remaining={remaining} fraction={timerFraction} />}
-          {game && !isResults && !info && stage === "asking" && result && (
+          {game && !isResults && !info && stage === "asking" && answeredCount != null && (
             <span className="text-sm text-muted-foreground tabular-nums">
               {roster.length > 0
                 ? t("live.answeredOfTotal", {
-                    count: String(result.answered),
+                    count: String(answeredCount),
                     total: String(roster.length),
                   })
-                : t("live.answeredCount", { count: String(result.answered) })}
+                : t("live.answeredCount", { count: String(answeredCount) })}
             </span>
           )}
         </span>
@@ -378,11 +340,32 @@ function PresenterInner({ survey }: { survey: Survey }) {
           </div>
         ) : info ? (
           <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col justify-center overflow-y-auto">
-            <InfoSlide slide={question} />
+            {isPage ? (
+              <PageSlideResults
+                questions={slide.questions}
+                results={[]}
+                game={game}
+                revealed={false}
+                resultsHidden={false}
+              />
+            ) : (
+              <InfoSlide slide={question} />
+            )}
           </div>
         ) : game && stage === "standings" ? (
           <div className="mx-auto min-h-0 w-full max-w-xl flex-1 overflow-y-auto">
             <Leaderboard surveyId={survey.id} limit={5} />
+          </div>
+        ) : isPage ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <PageSlideResults
+              questions={slide.questions}
+              results={pageResults}
+              game={game}
+              revealed={stage === "reveal"}
+              resultsHidden={resultsHidden}
+              colors={survey.settings.colorPalette}
+            />
           </div>
         ) : game && (question.options?.length ?? 0) > 0 && !scoresOrder(question) ? (
           <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col justify-center overflow-y-auto">

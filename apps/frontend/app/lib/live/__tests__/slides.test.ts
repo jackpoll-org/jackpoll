@@ -6,8 +6,13 @@ function q(id: string, type: Question["type"], order: number, sectionId: string 
   return { id, type, title: id, required: false, order, sectionId } as Question;
 }
 
-function survey(questions: Question[], sections: Section[] = [], conversational = false): Survey {
-  return { id: "s", questions, sections, settings: { conversational } } as unknown as Survey;
+function survey(
+  questions: Question[],
+  sections: Section[] = [],
+  conversational = false,
+  livePages = false,
+): Survey {
+  return { id: "s", questions, sections, settings: { conversational, livePages } } as unknown as Survey;
 }
 
 describe("live slides", () => {
@@ -22,7 +27,7 @@ describe("live slides", () => {
   );
 
   it("keeps content blocks as slides in survey order", () => {
-    expect(slides.map((s) => s.id)).toEqual(["intro", "q1", "q2", "break", "q3"]);
+    expect(slides.map((s) => s.questions.map((q) => q.id).join())).toEqual(["intro", "q1", "q2", "break", "q3"]);
   });
 
   it("follows the page order of the player, not the creation order", () => {
@@ -41,7 +46,7 @@ describe("live slides", () => {
         ],
       ),
     );
-    expect(paged.map((s) => s.id)).toEqual([
+    expect(paged.map((s) => s.questions.map((q) => q.id).join())).toEqual([
       "ungrouped",
       "info",
       "second-created",
@@ -66,5 +71,37 @@ describe("live slides", () => {
     expect(questionNumber(slides, 1)).toEqual({ current: 1, total: 3 });
     expect(questionNumber(slides, 2)).toEqual({ current: 2, total: 3 });
     expect(questionNumber(slides, 4)).toEqual({ current: 3, total: 3 });
+  });
+
+  describe("with livePages", () => {
+    const paged = liveSlides(
+      survey(
+        [
+          q("how", "multiple-choice", 1, "p2"),
+          q("why", "multiple-choice", 2, "p2"),
+          q("intro", "content", 0, "p1"),
+          q("note", "content", 3, "p3"),
+        ],
+        [
+          { id: "p2", title: "Light", order: 1 },
+          { id: "p1", title: "Start", order: 0 },
+          { id: "p3", title: "Empty", order: 2 },
+          { id: "p4", title: "Unused", order: 3 },
+        ],
+        false,
+        true,
+      ),
+    );
+
+    it("makes each non-empty page one slide with its questions in order", () => {
+      expect(paged.map((s) => s.questions.map((q) => q.id).join())).toEqual(["intro", "how,why", "note"]);
+      expect(paged[1].title).toBe("Light");
+    });
+
+    it("counts pages with something to answer", () => {
+      expect(isInfoSlide(paged[0])).toBe(true);
+      expect(isInfoSlide(paged[1])).toBe(false);
+      expect(questionNumber(paged, 1)).toEqual({ current: 1, total: 1 });
+    });
   });
 });

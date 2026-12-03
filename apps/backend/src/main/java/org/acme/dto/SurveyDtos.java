@@ -152,7 +152,8 @@ public final class SurveyDtos {
         @Size(max = 80) String submitAnotherLabel,
         boolean postSubmitCombinedWordcloud,
         boolean shuffleOptions,
-        boolean showGradingScale
+        boolean showGradingScale,
+        boolean livePages
     ) {
         public SurveySettingsDto withoutContent() {
             return new SurveySettingsDto(allowMultipleResponses, null, null, showProgressBar, shuffleQuestions,
@@ -164,7 +165,7 @@ public final class SurveyDtos {
                 liveQuestionSeconds, liveHideQuestionOnDevices, null, null, colorPalette, ogShowTitle,
                 ogShowDescription, ogShowOwner, ogShowQuestion, ogStyle, null, studentResults, resultsReleased,
                 disableSaveLater, doNotStoreResponses, null, hideSubmitAnother, null, postSubmitCombinedWordcloud,
-                shuffleOptions, showGradingScale);
+                shuffleOptions, showGradingScale, livePages);
         }
     }
 

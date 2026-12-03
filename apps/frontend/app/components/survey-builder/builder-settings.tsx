@@ -157,6 +157,24 @@ export function BuilderSettings() {
           </div>
         )}
 
+        {settings.liveMode && (
+          <div className="grid gap-1.5">
+            <div className="flex items-center gap-2">
+              <Switch
+                id="live-pages"
+                checked={settings.livePages ?? false}
+                onCheckedChange={(c) => updateSettings({ livePages: c })}
+              />
+              <Label htmlFor="live-pages" className="font-normal">
+                {t("builder.settings.livePages")}
+              </Label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("builder.settings.livePagesHelp")}
+            </p>
+          </div>
+        )}
+
         {settings.liveMode && settings.isQuiz && (
           <div className="grid gap-1.5 sm:max-w-[16rem]">
             <Label htmlFor="live-seconds" className="text-xs">

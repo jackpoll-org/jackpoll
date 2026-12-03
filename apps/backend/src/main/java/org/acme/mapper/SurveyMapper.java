@@ -148,7 +148,8 @@ public class SurveyMapper {
             s.submitAnotherLabel,
             s.postSubmitCombinedWordcloud,
             s.shuffleOptions,
-            s.showGradingScale
+            s.showGradingScale,
+            s.livePages
         );
     }
 
@@ -401,6 +402,7 @@ public class SurveyMapper {
             })
             .toList();
         s.showGradingScale = d.showGradingScale();
+        s.livePages = d.livePages();
         s.studentResults = d.studentResults();
         s.resultsReleased = d.resultsReleased();
         s.disableSaveLater = d.disableSaveLater();

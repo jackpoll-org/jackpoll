@@ -1112,6 +1112,9 @@ export const en = {
   "live.prev": "Back",
   "live.next": "Next",
   "live.questionOf": "Question {current} of {total}",
+  "live.pageOf": "Page {current} of {total}",
+  "live.answerFirst": "Answer at least one question first.",
+  "live.pagePoints": "Points on this page",
   "live.infoSlide": "Info",
   "live.lookAtScreen": "Look at the screen",
   "live.lookAtScreenHelp": "The host is showing some info. The next question follows shortly.",
@@ -1208,6 +1211,9 @@ export const en = {
   "builder.settings.liveHideQuestion": "Hide the question text on participants' phones",
   "builder.settings.liveHideQuestionHelp":
     "Phones only show the answer buttons, so they always fit on screen. The question stays on the presenter screen.",
+  "builder.settings.livePages": "Show a whole page at a time",
+  "builder.settings.livePagesHelp":
+    "Participants answer all questions on a page together, for example a question and its reason. Pages come from the page breaks of your survey.",
   "live.timesUp": "Time's up!",
   "theme.preset": "Theme preset:",
   "theme.selectPlaceholder": "Select a theme",
@@ -2640,6 +2646,9 @@ export const de: Partial<Record<TranslationKey, string>> = {
   "live.prev": "Zurück",
   "live.next": "Weiter",
   "live.questionOf": "Frage {current} von {total}",
+  "live.pageOf": "Seite {current} von {total}",
+  "live.answerFirst": "Beantworte zuerst mindestens eine Frage.",
+  "live.pagePoints": "Punkte auf dieser Seite",
   "live.infoSlide": "Info",
   "live.lookAtScreen": "Schau nach vorne",
   "live.lookAtScreenHelp": "Gerade gibt es eine Info auf der Leinwand. Die nächste Frage kommt gleich.",
@@ -2736,6 +2745,9 @@ export const de: Partial<Record<TranslationKey, string>> = {
   "builder.settings.liveHideQuestion": "Fragetext auf den Handys der Teilnehmenden ausblenden",
   "builder.settings.liveHideQuestionHelp":
     "Die Handys zeigen nur die Antwort-Buttons, damit sie immer auf den Bildschirm passen. Die Frage steht auf der Leinwand.",
+  "builder.settings.livePages": "Eine ganze Seite auf einmal zeigen",
+  "builder.settings.livePagesHelp":
+    "Die Teilnehmenden beantworten alle Fragen einer Seite zusammen, zum Beispiel eine Frage und ihre Begründung. Die Seiten ergeben sich aus den Seitenumbrüchen deiner Umfrage.",
   "live.timesUp": "Zeit abgelaufen!",
   "theme.preset": "Theme-Voreinstellung:",
   "theme.selectPlaceholder": "Theme auswählen",
@@ -4150,6 +4162,9 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   "live.prev": "Retour",
   "live.next": "Suivant",
   "live.questionOf": "Question {current} sur {total}",
+  "live.pageOf": "Page {current} sur {total}",
+  "live.answerFirst": "Répondez d’abord à au moins une question.",
+  "live.pagePoints": "Points sur cette page",
   "live.infoSlide": "Info",
   "live.lookAtScreen": "Regardez l’écran",
   "live.lookAtScreenHelp": "L’animateur affiche des informations. La question suivante arrive bientôt.",
@@ -4246,6 +4261,9 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   "builder.settings.liveHideQuestion": "Masquer le texte de la question sur les téléphones des participants",
   "builder.settings.liveHideQuestionHelp":
     "Les téléphones n’affichent que les boutons de réponse, qui tiennent ainsi toujours à l’écran. La question reste sur l’écran de présentation.",
+  "builder.settings.livePages": "Afficher une page entière à la fois",
+  "builder.settings.livePagesHelp":
+    "Les participants répondent ensemble à toutes les questions d’une page, par exemple une question et sa justification. Les pages suivent les sauts de page de votre questionnaire.",
   "live.timesUp": "Temps écoulé !",
   "theme.preset": "Thème prédéfini :",
   "theme.selectPlaceholder": "Sélectionner un thème",

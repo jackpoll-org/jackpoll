@@ -241,3 +241,18 @@ describe("BuilderSettings grading scale for students", () => {
     expect(updateSettings).toHaveBeenCalledWith({ showGradingScale: true });
   });
 });
+
+describe("BuilderSettings live pages", () => {
+  it("offers showing a whole page at a time only in live mode, off by default", () => {
+    survey = baseSurvey({ liveMode: false });
+    const { rerender } = render(<BuilderSettings />);
+    expect(screen.queryByRole("switch", { name: "builder.settings.livePages" })).toBeNull();
+
+    survey = baseSurvey({ liveMode: true });
+    rerender(<BuilderSettings />);
+    const toggle = screen.getByRole("switch", { name: "builder.settings.livePages" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    expect(updateSettings).toHaveBeenCalledWith({ livePages: true });
+  });
+});
