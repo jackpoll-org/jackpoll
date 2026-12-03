@@ -18,9 +18,11 @@
 #
 # 2026-12: tar 7.5.5+ symlink escapes and extraction hangs are fixed only in
 # tar 8, whose exports match tar 7 for @capacitor/cli; minimatch <11.0.8
-# pattern DoS and glob <14.0.6 ignore brace expansion.
+# pattern DoS and glob <14.0.6 ignore brace expansion; dompurify <3.4.18
+# SAFE_FOR_TEMPLATES reparse bypass; cross-spawn 7.0 Windows batch-file
+# command injection (7.1 keeps the same API and dependencies).
 overrides:
-  "dompurify@<3.4.17": ">=3.4.17"
+  "dompurify@<3.4.18": "~3.4.18"
   "source-map-js@<1.2.2": "^1.2.2"
   "postcss@<8.5.23": "^8.5.23"
   "nanoid@<3.3.18": "^3.3.18"
@@ -29,6 +31,7 @@ overrides:
   "undici@>=8 <8.12.2": "^8.12.2"
   "@babel/core@<7.29.1": "^7.29.1"
   "tar@<8.0.5": "8.0.5"
+  "cross-spawn@>=7 <7.1.2": "7.1.2"
   "js-yaml@<4.3.2": "^4.3.2"
   "brace-expansion@<1.1.16": "^1.1.16"
   "brace-expansion@>=5 <5.0.7": "^5.0.7"
@@ -66,6 +69,7 @@ minimumReleaseAgeExclude:
   - altcha # privacy CAPTCHA widget (issue #31), reviewed
   - dompurify # HTML sanitizer (transitive), reviewed
   - tar@8.0.5 # security fix (2026-12 Dependabot), reviewed
+  - cross-spawn@7.1.2 # security fix (2026-12 Dependabot), reviewed
 
 # trustPolicy: no-downgrade rejects any package whose trust evidence
 # (provenance / publisher signatures) has weakened versus an earlier release —
