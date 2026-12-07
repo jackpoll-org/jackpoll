@@ -107,6 +107,7 @@ public class SurveyService {
     }
 
     /** Public read of a survey — only when published (for embedding/filling). */
+    @Transactional
     public SurveyDto getPublished(String id, String runId) {
         var survey = repository.findByIdOptional(id)
             .filter(s -> s.status == SurveyStatus.PUBLISHED)

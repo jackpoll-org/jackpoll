@@ -76,4 +76,31 @@ class ShareLinkResourceTest {
         given().when().get(LINKS + "/" + slug).then().statusCode(404);
         Assertions.assertNotEquals(slug, newSlug);
     }
+
+    @Test
+    @TestSecurity(user = "owner-1")
+    void cappedLinkBelowItsCapResolvesWithQuestions() {
+        String id = given()
+            .contentType(ContentType.JSON)
+            .body("{\"title\":\"Capped\"}")
+            .when().post(SURVEYS)
+            .then().statusCode(201).extract().path("data.id");
+        given()
+            .contentType(ContentType.JSON)
+            .body("""
+                {"title":"Capped","status":"published","questions":[
+                  {"type":"short-answer","title":"Name","required":false,"order":0}]}
+                """)
+            .when().put(SURVEYS + "/" + id)
+            .then().statusCode(200);
+        String slug = given()
+            .contentType(ContentType.JSON)
+            .body("{\"maxResponses\":500}")
+            .when().put(SURVEYS + "/" + id + "/share-link")
+            .then().statusCode(200).extract().path("data.slug");
+
+        given().when().get(LINKS + "/" + slug)
+            .then().statusCode(200)
+            .body("data.questions.size()", is(1));
+    }
 }

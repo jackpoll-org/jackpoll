@@ -223,4 +223,87 @@ class AccessCodeResourceTest {
         }
         Assertions.assertEquals(429, lastStatus);
     }
+
+    @Test
+    @TestSecurity(user = "owner-1")
+    void enteringACodeReturnsTheSurveyWithItsQuestions() {
+        String id = given()
+            .contentType(ContentType.JSON)
+            .body("{\"title\":\"Coded questions\"}")
+            .when().post(SURVEYS)
+            .then().statusCode(201).extract().path("data.id");
+        given()
+            .contentType(ContentType.JSON)
+            .body("""
+                {"title":"Coded questions","status":"published","questions":[
+                  {"type":"short-answer","title":"Name","required":false,"order":0}]}
+                """)
+            .when().put(SURVEYS + "/" + id)
+            .then().statusCode(200);
+        String code = given()
+            .when().get(SURVEYS + "/" + id + "/access-code")
+            .then().statusCode(200).extract().path("data.code");
+
+        given()
+            .contentType(ContentType.JSON)
+            .body("{\"code\":\"" + code + "\"}")
+            .when().post(ENTER)
+            .then().statusCode(200)
+            .body("data.survey.questions.size()", is(1));
+    }
+
+    @Test
+    @TestSecurity(user = "owner-1")
+    void enteringACodeIsRefusedOnceTheShareLinkCapIsReached() {
+        String id = given()
+            .contentType(ContentType.JSON)
+            .body("{\"title\":\"Coded cap\"}")
+            .when().post(SURVEYS)
+            .then().statusCode(201).extract().path("data.id");
+        given()
+            .contentType(ContentType.JSON)
+            .body("{\"title\":\"Coded cap\",\"status\":\"published\",\"questions\":[]}")
+            .when().put(SURVEYS + "/" + id)
+            .then().statusCode(200);
+        String code = given()
+            .when().get(SURVEYS + "/" + id + "/access-code")
+            .then().statusCode(200).extract().path("data.code");
+        given()
+            .contentType(ContentType.JSON)
+            .body("{\"maxResponses\":1}")
+            .when().put(SURVEYS + "/" + id + "/share-link")
+            .then().statusCode(200);
+        String enter = "{\"code\":\"" + code + "\"}";
+
+        given().contentType(ContentType.JSON).body(enter).when().post(ENTER).then().statusCode(200);
+        given().contentType(ContentType.JSON).body("{\"answers\":[]}")
+            .when().post(SURVEYS + "/" + id + "/responses").then().statusCode(201);
+        given().contentType(ContentType.JSON).body(enter).when().post(ENTER).then().statusCode(403);
+    }
+
+    @Test
+    @TestSecurity(user = "owner-1")
+    void enteringACodeIsRefusedOnceTheShareLinkHasExpired() {
+        String id = given()
+            .contentType(ContentType.JSON)
+            .body("{\"title\":\"Coded expiry\"}")
+            .when().post(SURVEYS)
+            .then().statusCode(201).extract().path("data.id");
+        given()
+            .contentType(ContentType.JSON)
+            .body("{\"title\":\"Coded expiry\",\"status\":\"published\",\"questions\":[]}")
+            .when().put(SURVEYS + "/" + id)
+            .then().statusCode(200);
+        String code = given()
+            .when().get(SURVEYS + "/" + id + "/access-code")
+            .then().statusCode(200).extract().path("data.code");
+        given()
+            .contentType(ContentType.JSON)
+            .body("{\"expiresAt\":\"2020-01-01T00:00:00Z\"}")
+            .when().put(SURVEYS + "/" + id + "/share-link")
+            .then().statusCode(200);
+
+        given().contentType(ContentType.JSON).body("{\"code\":\"" + code + "\"}")
+            .when().post(ENTER).then().statusCode(403);
+    }
 }

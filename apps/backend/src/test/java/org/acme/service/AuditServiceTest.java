@@ -23,6 +23,9 @@ class AuditServiceTest {
     @Inject
     AuditEventRepository events;
 
+    @Inject
+    AuditService audit;
+
     @Test
     void creatingAndRevokingAnApiKeyIsAudited() {
         String userId = UUID.randomUUID().toString();
@@ -42,5 +45,12 @@ class AuditServiceTest {
             throw new IllegalStateException("rollback");
         }));
         assertEquals(0L, QuarkusTransaction.requiringNew().call(() -> events.count("actorId", userId)));
+    }
+
+    @Test
+    void anActorIdAsLongAsASurveyOwnerIdIsRecorded() {
+        String userId = "sekretariat-" + UUID.randomUUID() + "@example.org";
+        audit.record(userId, "survey.delete", UUID.randomUUID().toString());
+        assertEquals(1L, QuarkusTransaction.requiringNew().call(() -> events.count("actorId", userId)));
     }
 }

@@ -43,6 +43,9 @@ public class AccessCodeService {
     RunService runService;
 
     @Inject
+    ShareLinkService shareLinks;
+
+    @Inject
     SpamProtectionService signer;
 
     @Inject
@@ -78,6 +81,7 @@ public class AccessCodeService {
     }
 
     /** Public: resolve an entered code to its published survey plus the token that unlocks it. */
+    @Transactional
     public ResolvedAccess resolve(String rawCode, String runId) {
         var normalized = normalize(rawCode);
         var entity = codes.findByCode(normalized)
@@ -85,6 +89,7 @@ public class AccessCodeService {
         var survey = surveys.findByIdOptional(entity.surveyId)
             .filter(s -> s.status == SurveyStatus.PUBLISHED)
             .orElseThrow(() -> new ResourceNotFoundException("Code not found."));
+        shareLinks.ensureSurveyAcceptingResponses(survey.id);
         return new ResolvedAccess(runService.publicView(survey, runId), accessToken(entity));
     }
 

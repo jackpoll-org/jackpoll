@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.acme.entity.User;
 import org.acme.exception.ResourceNotFoundException;
@@ -176,7 +177,18 @@ public class GdprService {
 
         clearUserData(userId);
         users.delete(user);
-        audit.record(userId, "account.delete", null);
+        var pseudonym = "deleted-" + UUID.randomUUID();
+        auditEvents.update("actorId = ?1 where actorId = ?2", pseudonym, userId);
+        em.createNativeQuery("""
+                UPDATE audit_events SET target = split_part(target, '/', 1) || '/' || :pseudonym
+                WHERE action LIKE 'collaborator.%'
+                  AND lower(trim(regexp_replace(substr(target, strpos(target, '/') + 1), '=[A-Za-z_]+$', '')))
+                      IN (lower(:id), lower(:email))""")
+            .setParameter("pseudonym", pseudonym)
+            .setParameter("id", userId)
+            .setParameter("email", verifiedEmail(user))
+            .executeUpdate();
+        audit.record(pseudonym, "account.delete", null);
 
         // Erase at the identity provider last; a failure here rolls the tx back.
         keycloak.deleteUser(userId);

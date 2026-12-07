@@ -74,6 +74,7 @@ public class ShareLinkService {
 
     // ── Public resolve ────────────────────────────────────────────
 
+    @Transactional
     public SurveyDto resolve(String slug, String runId) {
         var link = links.findBySlug(slug)
             .orElseThrow(() -> new ResourceNotFoundException("Link not found."));

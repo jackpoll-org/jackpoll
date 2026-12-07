@@ -43,7 +43,7 @@ export default function JoinPage() {
     resolve
       .mutateAsync({ code: c.trim(), runId: search.get("run") ?? undefined })
       .then(setSurvey)
-      .catch(() => setError(t("join.notFound")));
+      .catch((err) => setError(err instanceof Error ? err.message : t("join.notFound")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

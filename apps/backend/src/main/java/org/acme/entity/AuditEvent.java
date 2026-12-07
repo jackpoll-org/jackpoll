@@ -17,7 +17,7 @@ public class AuditEvent extends PanacheEntityBase {
     @Column(length = 36)
     public String id;
 
-    @Column(name = "actor_id", length = 36)
+    @Column(name = "actor_id", length = 255)
     public String actorId;
 
     @Column(nullable = false, length = 64)
