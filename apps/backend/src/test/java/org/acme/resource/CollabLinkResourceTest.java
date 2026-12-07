@@ -69,6 +69,39 @@ class CollabLinkResourceTest {
 
     @Test
     @TestSecurity(user = "owner-1")
+    void collaboratorSavesMovedFirstPageAndOversizedSectionIdIsRejected() {
+        String id = given()
+            .contentType(ContentType.JSON)
+            .body("{\"title\":\"Shared pages\"}")
+            .when().post(SURVEYS)
+            .then().statusCode(201).extract().path("data.id");
+        String slug = given()
+            .when().post(SURVEYS + "/" + id + "/collab-link/rotate")
+            .then().statusCode(200).extract().path("data.slug");
+        String body = """
+            {
+              "title": "Shared pages",
+              "status": "draft",
+              "sections": [{"id":"%1$s","title":"Start","order":0}],
+              "questions": [
+                {"type":"short-answer","title":"Name","required":false,"order":0,
+                 "sectionId":"%1$s"}
+              ]
+            }
+            """;
+
+        given().contentType(ContentType.JSON).body(body.formatted(id + "-page-1"))
+            .when().put(COLLAB + "/" + slug)
+            .then().statusCode(200)
+            .body("data.questions[0].sectionId", is(id + "-page-1"));
+
+        given().contentType(ContentType.JSON).body(body.formatted("x".repeat(65)))
+            .when().put(COLLAB + "/" + slug)
+            .then().statusCode(422);
+    }
+
+    @Test
+    @TestSecurity(user = "owner-1")
     void expiredLinkRejectsAccess() {
         String id = given()
             .contentType(ContentType.JSON)

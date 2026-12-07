@@ -63,6 +63,59 @@ class SectionsTest {
 
     @Test
     @TestSecurity(user = "owner-1")
+    void movedFirstPageSectionIdIsSaved() {
+        String id = given()
+            .contentType(ContentType.JSON)
+            .body("{\"title\":\"Paged\"}")
+            .when().post(SURVEYS)
+            .then().statusCode(201).extract().path("data.id");
+        String firstPage = id + "-page-1-2";
+
+        given()
+            .contentType(ContentType.JSON)
+            .body("""
+                {
+                  "title": "Paged",
+                  "status": "draft",
+                  "sections": [{"id":"%s","title":"Start","order":0}],
+                  "questions": [
+                    {"type":"short-answer","title":"Name","required":false,"order":0,
+                     "sectionId":"%s"}
+                  ]
+                }
+                """.formatted(firstPage, firstPage))
+            .when().put(SURVEYS + "/" + id)
+            .then().statusCode(200)
+            .body("data.questions[0].sectionId", is(firstPage));
+    }
+
+    @Test
+    @TestSecurity(user = "owner-1")
+    void tooLongSectionIdIsRejected() {
+        String id = given()
+            .contentType(ContentType.JSON)
+            .body("{\"title\":\"Paged\"}")
+            .when().post(SURVEYS)
+            .then().statusCode(201).extract().path("data.id");
+
+        given()
+            .contentType(ContentType.JSON)
+            .body("""
+                {
+                  "title": "Paged",
+                  "status": "draft",
+                  "questions": [
+                    {"type":"short-answer","title":"Name","required":false,"order":0,
+                     "sectionId":"%s"}
+                  ]
+                }
+                """.formatted("x".repeat(65)))
+            .when().put(SURVEYS + "/" + id)
+            .then().statusCode(422);
+    }
+
+    @Test
+    @TestSecurity(user = "owner-1")
     void flatSurveyHasNoSections() {
         String id = given()
             .contentType(ContentType.JSON)

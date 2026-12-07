@@ -50,7 +50,7 @@ public class Question extends PanacheEntityBase {
     public int order;
 
     /** Optional owning section for multi-page surveys (issue #28). */
-    @Column(name = "section_id", length = 36)
+    @Column(name = "section_id", length = 64)
     public String sectionId;
 
     /** Type-specific config (forward-compat for validation/logic, issues #4/#6). */

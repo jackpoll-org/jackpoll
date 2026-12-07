@@ -59,7 +59,7 @@ public final class SurveyDtos {
         Boolean caseSensitiveAnswers,
         Boolean showInLiveResults,
         // Multi-page surveys (issue #28) — owning section, null for flat surveys.
-        String sectionId
+        @Size(max = 64) String sectionId
     ) {}
 
     // ── Section (issue #28) ───────────────────────────────────────
