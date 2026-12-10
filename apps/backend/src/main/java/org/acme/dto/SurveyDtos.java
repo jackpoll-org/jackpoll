@@ -9,6 +9,8 @@ import org.acme.entity.SurveyStatus;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -153,7 +155,8 @@ public final class SurveyDtos {
         boolean postSubmitCombinedWordcloud,
         boolean shuffleOptions,
         boolean showGradingScale,
-        boolean livePages
+        boolean livePages,
+        @Size(max = MAX_SECTIONS + 1) java.util.List<@NotNull @Valid QuestionPoolDto> questionPools
     ) {
         public SurveySettingsDto withoutContent() {
             return new SurveySettingsDto(allowMultipleResponses, null, null, showProgressBar, shuffleQuestions,
@@ -165,7 +168,7 @@ public final class SurveyDtos {
                 liveQuestionSeconds, liveHideQuestionOnDevices, null, null, colorPalette, ogShowTitle,
                 ogShowDescription, ogShowOwner, ogShowQuestion, ogStyle, null, studentResults, resultsReleased,
                 disableSaveLater, doNotStoreResponses, null, hideSubmitAnother, null, postSubmitCombinedWordcloud,
-                shuffleOptions, showGradingScale, livePages);
+                shuffleOptions, showGradingScale, livePages, null);
         }
     }
 
@@ -176,6 +179,13 @@ public final class SurveyDtos {
         @Size(max = 2048) String url,
         boolean newTab,
         boolean enabled
+    ) {}
+
+    public record QuestionPoolDto(
+        @Size(max = 64) String sectionId,
+        @Min(1) @Max(1000) int count,
+        @Min(0) @Max(1000000) Integer points,
+        @Size(max = MAX_QUESTIONS) Map<String, Integer> questionPoints
     ) {}
 
     public record GradeStepDto(@Size(max = 50) String label, Integer minScore) {}

@@ -381,7 +381,11 @@ function coreReducer(state: CoreState, action: BuilderAction): CoreState {
       const questions = state.survey.questions.map((q) =>
         q.sectionId === action.id ? { ...q, sectionId: null } : q,
       );
-      return { survey: { ...state.survey, sections, questions }, dirty: true };
+      const pools = state.survey.settings.questionPools;
+      const settings = pools
+        ? { ...state.survey.settings, questionPools: pools.filter((p) => p.sectionId !== action.id) }
+        : state.survey.settings;
+      return { survey: { ...state.survey, settings, sections, questions }, dirty: true };
     }
 
     case "reorderSections": {
@@ -448,11 +452,12 @@ export function firstPageSectionId(survey: Survey): string {
 function convertFirstPage(survey: Survey, id: string): { survey: Survey; id: string } {
   const { firstPageTitle, firstPageDescription, ...settings } = survey.settings;
   const section: Section = { id, title: firstPageTitle, description: firstPageDescription, order: 0 };
+  const questionPools = settings.questionPools?.map((p) => (sectionKey(p.sectionId) === null ? { ...p, sectionId: id } : p));
   return {
     id,
     survey: {
       ...survey,
-      settings,
+      settings: settings.questionPools ? { ...settings, questionPools } : settings,
       sections: [section, ...(survey.sections ?? [])],
       questions: survey.questions.map((q) => (sectionKey(q.sectionId) !== null ? q : { ...q, sectionId: id })),
     },

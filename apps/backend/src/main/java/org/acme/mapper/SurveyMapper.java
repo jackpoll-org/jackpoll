@@ -18,6 +18,7 @@ import org.acme.entity.Section;
 import org.acme.entity.Survey;
 import org.acme.entity.SurveySettings;
 import org.acme.entity.User;
+import org.acme.service.QuestionPools;
 import org.acme.service.QuizScoring;
 import org.acme.service.SurveyPages;
 
@@ -60,7 +61,7 @@ public class SurveyMapper {
             s.title,
             s.description,
             s.status,
-            toSettingsDto(s.settings, includeAnswers),
+            toSettingsDto(s, includeAnswers),
             toQuestionDtos(s, includeAnswers),
             toSectionDtos(s.sections),
             s.tags != null ? s.tags : java.util.List.of(),
@@ -82,8 +83,8 @@ public class SurveyMapper {
         return owner != null ? owner.name : null;
     }
 
-    private SurveySettingsDto toSettingsDto(SurveySettings v, boolean includeAnswers) {
-        var s = v != null ? v : new SurveySettings();
+    private SurveySettingsDto toSettingsDto(Survey survey, boolean includeAnswers) {
+        var s = survey.settings != null ? survey.settings : new SurveySettings();
         return new SurveySettingsDto(
             s.allowMultipleResponses,
             s.confirmationMessage,
@@ -149,7 +150,8 @@ public class SurveyMapper {
             s.postSubmitCombinedWordcloud,
             s.shuffleOptions,
             s.showGradingScale,
-            s.livePages
+            s.livePages,
+            toQuestionPoolDtos(survey)
         );
     }
 
@@ -280,6 +282,30 @@ public class SurveyMapper {
         s.sections = withReferencedSections(sections, s.questions);
     }
 
+    private static List<org.acme.dto.SurveyDtos.QuestionPoolDto> toQuestionPoolDtos(Survey survey) {
+        if (survey.settings == null || survey.settings.questionPools == null) return null;
+        var active = QuestionPools.active(survey);
+        return survey.settings.questionPools.stream()
+            .map(p -> new org.acme.dto.SurveyDtos.QuestionPoolDto(p.sectionId, p.count, p.points,
+                active.stream().filter(a -> a.config() == p).findFirst()
+                    .map(a -> QuestionPools.candidatePoints(survey, a)).orElse(Map.of())))
+            .toList();
+    }
+
+    private static List<org.acme.entity.QuestionPool> toQuestionPools(
+        List<org.acme.dto.SurveyDtos.QuestionPoolDto> pools) {
+        if (pools == null) return null;
+        var bySection = new java.util.LinkedHashMap<String, org.acme.entity.QuestionPool>();
+        for (var p : pools) {
+            var pool = new org.acme.entity.QuestionPool();
+            pool.sectionId = SurveyPages.sectionKey(p.sectionId());
+            pool.count = p.count();
+            pool.points = p.points();
+            bySection.put(String.valueOf(pool.sectionId), pool);
+        }
+        return new ArrayList<>(bySection.values());
+    }
+
     public Survey fromSnapshot(Survey master, SurveyDto snapshot) {
         var s = new Survey();
         s.id = master.id;
@@ -403,6 +429,7 @@ public class SurveyMapper {
             .toList();
         s.showGradingScale = d.showGradingScale();
         s.livePages = d.livePages();
+        s.questionPools = toQuestionPools(d.questionPools());
         s.studentResults = d.studentResults();
         s.resultsReleased = d.resultsReleased();
         s.disableSaveLater = d.disableSaveLater();

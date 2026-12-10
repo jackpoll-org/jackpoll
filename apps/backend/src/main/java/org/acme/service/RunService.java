@@ -228,6 +228,10 @@ public class RunService {
         return content;
     }
 
+    public List<Survey> snapshotContents(Survey master) {
+        return runs.findSnapshotted(master.id).stream().map(run -> mapper.fromSnapshot(master, run.snapshot)).toList();
+    }
+
     public Survey resultsContent(Survey master, String sessionId) {
         if (sessionId != null && !sessionId.isBlank()) return contentBySession(master).apply(sessionId);
         if (!hasRuns(master)) return master;

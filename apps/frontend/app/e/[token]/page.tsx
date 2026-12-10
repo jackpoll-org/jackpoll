@@ -83,6 +83,7 @@ export default function EditResponsePage() {
           survey={survey}
           initialAnswers={initialAnswers}
           editToken={params.token}
+          drawnQuestionIds={edit.response.drawnQuestionIds}
         />
       </div>
     </div>

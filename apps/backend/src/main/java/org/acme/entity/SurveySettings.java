@@ -22,6 +22,7 @@ public class SurveySettings {
     public boolean showProgressBar;
     public boolean shuffleQuestions;
     public boolean shuffleOptions;
+    public java.util.List<QuestionPool> questionPools;
 
     /** Optional ISO-8601 instant before which the survey is not yet open (issue #39). */
     public String opensAt;

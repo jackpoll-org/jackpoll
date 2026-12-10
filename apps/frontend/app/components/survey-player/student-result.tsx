@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useTranslation } from "@/app/i18n/context";
 import { formatAnswer } from "@/app/lib/survey/export";
 import { hasAnswer, isManuallyGraded, maxPointsFor } from "@/app/lib/survey/grading";
+import { drawnPages } from "@/app/lib/survey/pools";
 import type { AnswerInput, Question, GradeStep, StudentResult, SurveyResponseDto } from "@/app/types/survey";
 import { cn } from "@/lib/utils";
 import { ResultPages } from "./result-pages";
@@ -60,6 +61,7 @@ export function StudentResultView({ result }: { result: StudentResult }) {
 
       <ResultPages
         survey={survey}
+        pages={drawnPages(survey, response.drawnQuestionIds)}
         answers={response.answers}
         renderQuestion={(q) => (
           <AnswerRow question={q} answer={response.answers.find((a) => a.questionId === q.id)} />

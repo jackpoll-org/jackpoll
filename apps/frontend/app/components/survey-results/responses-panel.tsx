@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ClipboardCheck, Eye, FileDown, ListChecks, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +47,7 @@ import { formatAnswer } from "@/app/lib/survey/export";
 import { useTranslation } from "@/app/i18n/context";
 import type { Survey, SurveyResponseDto } from "@/app/types/survey";
 import { isAnswerable } from "@/app/lib/survey/content-block";
+import { undrawn } from "@/app/lib/survey/pools";
 import { isGradable } from "@/app/lib/survey/grading";
 import { questionsInPageOrder } from "@/app/lib/survey/pagination";
 
@@ -69,6 +70,7 @@ export function ResponsesPanel({
   const [to, setTo] = useState("");
   const [pass, setPass] = useState<PassFilter>("all");
   const [selected, setSelected] = useState<SurveyResponseDto | null>(null);
+  const hiddenInSelected = useMemo(() => undrawn(survey, selected?.drawnQuestionIds), [survey, selected]);
 
   if (responses.isLoading) {
     return <Skeleton className="h-64 rounded-xl" />;
@@ -314,7 +316,7 @@ export function ResponsesPanel({
           </DialogHeader>
           {selected && (
             <div className="grid gap-3">
-              {pageOrder.filter((q) => isAnswerable(q.type)).map((q) => {
+              {pageOrder.filter((q) => isAnswerable(q.type) && !hiddenInSelected.has(q.id)).map((q) => {
                 const answer = selected.answers.find((a) => a.questionId === q.id);
                 return (
                   <div key={q.id} className="grid gap-0.5">

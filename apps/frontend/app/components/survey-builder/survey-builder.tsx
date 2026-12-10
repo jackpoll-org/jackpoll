@@ -201,7 +201,7 @@ function BuilderInner({ surveyId, save, load, ownerActions }: BuilderInnerProps)
         </TabsContent>
 
         <TabsContent value="preview">
-          <SurveyPlayer survey={survey} preview />
+          <SurveyPlayer survey={withLocalPoolPoints(survey)} preview />
         </TabsContent>
 
         <TabsContent value="settings" className="grid gap-4">
@@ -211,6 +211,13 @@ function BuilderInner({ surveyId, save, load, ownerActions }: BuilderInnerProps)
       </Tabs>
     </div>
   );
+}
+
+function withLocalPoolPoints(survey: Survey): Survey {
+  const pools = survey.settings.questionPools;
+  if (!pools?.length) return survey;
+  const questionPools = pools.map(({ sectionId, count, points }) => ({ sectionId, count, points }));
+  return { ...survey, settings: { ...survey.settings, questionPools } };
 }
 
 export function SurveyBuilder({

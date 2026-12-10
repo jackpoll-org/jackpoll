@@ -3,6 +3,7 @@ import { isAnswerable } from "./content-block";
 import { getLogicRule } from "./logic";
 import { sectionKey } from "./pagination";
 import { TOKEN } from "./piping";
+import { activePools, pickDraw, questionPoints, undrawn } from "./pools";
 
 const PREFIX = "survey-shuffle-seed:";
 const SHUFFLED_OPTION_TYPES = new Set<string>(["multiple-choice", "checkboxes", "dropdown"]);
@@ -91,13 +92,28 @@ function shuffleOptions(question: Question, seed: string): Question {
   return { ...question, options: seededShuffle(question.options, `${seed}:${question.id}`) };
 }
 
-export function shuffleSurvey(survey: Survey, seedOverride?: string): Survey {
+function notDrawn(survey: Survey, seed: string, drawn?: readonly string[] | null): Set<string> {
+  if (drawn) return undrawn(survey, drawn);
+  const out = new Set<string>();
+  for (const pool of activePools(survey)) {
+    const order = seededShuffle(pool.candidates, `${seed}:pool:${pool.config.sectionId ?? ""}`);
+    const points = order.map((q) => pool.config.questionPoints?.[q.id] ?? questionPoints(survey, q));
+    const picked = pickDraw(points, pool.config.count, pool.target) ?? pickDraw(points, pool.config.count, null)!;
+    const kept = new Set(picked.map((i) => order[i].id));
+    pool.candidates.filter((q) => !kept.has(q.id)).forEach((q) => out.add(q.id));
+  }
+  return out;
+}
+
+export function shuffleSurvey(survey: Survey, seedOverride?: string, drawn?: readonly string[] | null): Survey {
   const { shuffleQuestions, shuffleOptions: options, liveMode } = survey.settings;
-  if (liveMode || (!shuffleQuestions && !options)) return survey;
+  if (liveMode || (!shuffleQuestions && !options && activePools(survey).length === 0)) return survey;
   const seed = seedOverride ?? shuffleSeed(survey.id);
-  const ordered = shuffleQuestions ? shuffleQuestionOrder(survey, seed) : survey.questions;
+  const hidden = notDrawn(survey, seed, drawn);
+  const pooled = hidden.size > 0 ? { ...survey, questions: survey.questions.filter((q) => !hidden.has(q.id)) } : survey;
+  const ordered = shuffleQuestions ? shuffleQuestionOrder(pooled, seed) : pooled.questions;
   return {
-    ...survey,
+    ...pooled,
     questions: options ? ordered.map((q) => shuffleOptions(q, seed)) : ordered,
   };
 }

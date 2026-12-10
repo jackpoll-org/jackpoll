@@ -122,10 +122,24 @@ public final class QuizScoring {
     }
 
     public static int maxScore(Survey survey) {
+        return maxScore(survey, null, true);
+    }
+
+    public static int maxScore(Survey survey, List<String> drawn) {
+        return maxScore(survey, drawn, false);
+    }
+
+    private static int maxScore(Survey survey, List<String> drawn, boolean typical) {
+        var pools = QuestionPools.active(survey);
+        var pooled = QuestionPools.poolQuestionIds(survey);
         return survey.questions.stream()
+            .filter(q -> !pooled.contains(q.id))
             .filter(q -> isScorable(q) || isManuallyGraded(q))
             .mapToInt(QuizScoring::pointsFor)
-            .sum();
+            .sum()
+            + pools.stream()
+                .mapToInt(pool -> typical ? QuestionPools.maxPoints(survey, pool) : QuestionPools.maxPoints(survey, pool, drawn))
+                .sum();
     }
 
     /**

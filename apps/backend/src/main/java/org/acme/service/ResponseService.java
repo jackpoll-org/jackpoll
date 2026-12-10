@@ -180,7 +180,7 @@ public class ResponseService {
             return new ResponseDto(
                 UUID.randomUUID().toString(), Instant.now().toString(),
                 req.durationMs(), null, null, null, java.util.List.of(), null, null, null, null, null, null,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null);
         }
 
         boolean live = survey.settings != null && survey.settings.liveMode;
@@ -230,8 +230,11 @@ public class ResponseService {
 
         // Server-side answer validation (#55), e.g. slider range.
         validateAnswers(content, req);
+        var drawn = drawnQuestions(content, req);
+        var notDrawn = notDrawn(content, drawn);
 
         var response = new SurveyResponse();
+        response.drawnQuestionIds = drawn == null ? null : drawn.stream().sorted().toList();
         response.id = UUID.randomUUID().toString();
         response.surveyId = surveyId;
         response.submittedAt = Instant.now();
@@ -276,6 +279,7 @@ public class ResponseService {
         if (req.answers() != null) {
             for (var a : req.answers()) {
                 if (shownQuestionIds != null && !shownQuestionIds.contains(a.questionId())) continue;
+                if (notDrawn.contains(a.questionId())) continue;
                 if (!acceptsAnswer(content, a.questionId()) || values.containsKey(a.questionId())) continue;
                 var answer = new ResponseAnswer();
                 answer.id = UUID.randomUUID().toString();
@@ -305,7 +309,7 @@ public class ResponseService {
         // Quiz scoring happens server-side (issue #10).
         if (survey.settings != null && survey.settings.isQuiz) {
             response.score = QuizScoring.score(content, values);
-            response.maxScore = QuizScoring.maxScore(content);
+            response.maxScore = QuizScoring.maxScore(content, response.drawnQuestionIds);
             // Live quiz: a correct answer scores more the faster it comes in (#),
             // timed from when the presenter showed the question.
             var seconds = survey.settings.liveQuestionSeconds;
@@ -591,6 +595,12 @@ public class ResponseService {
 
         // Server-side answer validation (#55), e.g. slider range.
         validateAnswers(content, req);
+        if (response.drawnQuestionIds == null) {
+            var drawn = drawnQuestions(content, req);
+            response.drawnQuestionIds = drawn == null ? null : drawn.stream().sorted().toList();
+        }
+        var notDrawn = notDrawn(content,
+            response.drawnQuestionIds == null ? null : new HashSet<>(response.drawnQuestionIds));
 
         // Release the quota the previous answers held before re-counting (#38).
         releaseQuotas(survey, cappedOptionIds(survey), response);
@@ -602,6 +612,7 @@ public class ResponseService {
         var values = new java.util.HashMap<String, Object>();
         if (req.answers() != null) {
             for (var a : req.answers()) {
+                if (notDrawn.contains(a.questionId())) continue;
                 if (!acceptsAnswer(content, a.questionId()) || values.containsKey(a.questionId())) continue;
                 var answer = new ResponseAnswer();
                 answer.id = UUID.randomUUID().toString();
@@ -622,7 +633,7 @@ public class ResponseService {
 
         if (survey.settings != null && survey.settings.isQuiz) {
             response.autoScore = QuizScoring.score(content, values);
-            response.maxScore = QuizScoring.maxScore(content);
+            response.maxScore = QuizScoring.maxScore(content, response.drawnQuestionIds);
             applyManualGrades(content, response);
         }
 
@@ -905,7 +916,7 @@ public class ResponseService {
         if (live) {
             awarded += response.autoScore != null ? response.autoScore : 0;
         } else {
-            response.maxScore = QuizScoring.maxScore(survey);
+            response.maxScore = QuizScoring.maxScore(survey, response.drawnQuestionIds);
         }
         boolean pending = false;
         for (var q : survey.questions) {
@@ -1500,10 +1511,30 @@ public class ResponseService {
             reveal ? gradeFor(survey, r) : null,
             r.resultCode,
             corrections,
-            outcomeFor(survey, r));
+            outcomeFor(survey, r),
+            r.drawnQuestionIds);
     }
 
     // ── Server-side answer validation (issue #55) ─────────────────
+
+    private static Set<String> drawnQuestions(Survey content, SubmitResponseRequest req) {
+        if (QuestionPools.active(content).isEmpty()) return null;
+        var shown = req.shownQuestionIds() != null ? req.shownQuestionIds()
+            : req.answers() == null ? List.<String>of()
+            : req.answers().stream().map(a -> a.questionId()).toList();
+        var drawn = QuestionPools.drawn(content, shown, req.shownQuestionIds() != null);
+        if (drawn == null) {
+            throw badRequest("The questions of this survey have changed. Please reload the page.");
+        }
+        return drawn;
+    }
+
+    private static Set<String> notDrawn(Survey content, Set<String> drawn) {
+        if (drawn == null) return Set.of();
+        var ids = new HashSet<>(QuestionPools.poolQuestionIds(content));
+        ids.removeAll(drawn);
+        return ids;
+    }
 
     /**
      * Whether an incoming answer belongs to a question that collects one:

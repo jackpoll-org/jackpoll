@@ -167,6 +167,19 @@ describe("builderReducer", () => {
       expect(next.locallyDirty).toBe(true);
     });
 
+    it("moves Page 1's question pool to the page it becomes and drops a deleted page's pool", () => {
+      const s = paged();
+      const questionPools = [
+        { sectionId: null, count: 1 },
+        { sectionId: "c", count: 1 },
+      ];
+      const pooled = { ...s, survey: { ...s.survey, settings: { ...s.survey.settings, questionPools } } };
+      const moved = builderReducer(pooled, { type: "reorderSections", activeId: FIRST_PAGE_ID, overId: "b" });
+      expect(moved.survey.settings.questionPools?.map((p) => p.sectionId)).toEqual(["s1-page-1", "c"]);
+      const removed = builderReducer(moved, { type: "removeSection", id: "c" });
+      expect(removed.survey.settings.questionPools?.map((p) => p.sectionId)).toEqual(["s1-page-1"]);
+    });
+
     it("treats a whitespace-only section id as Page 1 when converting", () => {
       const s = paged();
       const questions = s.survey.questions.map((q) => (q.id === "p1" ? { ...q, sectionId: " " } : q));

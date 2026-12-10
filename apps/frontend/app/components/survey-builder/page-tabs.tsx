@@ -24,6 +24,7 @@ import { useBuilder } from "./builder-context";
 import { CollabTextInput } from "./collab-text-input";
 import { useTranslation } from "@/app/i18n/context";
 import { PageChip } from "./page-chip";
+import { PagePoolSettings } from "./page-pool-settings";
 import { FIRST_PAGE_ID } from "./builder-reducer";
 import { hasImplicitFirstPage } from "@/app/lib/survey/pagination";
 
@@ -208,6 +209,7 @@ export function PageTabs() {
                 />
               </>
             )}
+            <PagePoolSettings sectionId={activePage.id} />
           </div>
         )}
       </CardContent>

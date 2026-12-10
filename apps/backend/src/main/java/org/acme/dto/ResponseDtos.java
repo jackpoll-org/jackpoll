@@ -121,7 +121,8 @@ public final class ResponseDtos {
         String grade,
         String resultCode,
         List<CorrectionDto> corrections,
-        String outcomeId
+        String outcomeId,
+        List<String> drawnQuestionIds
     ) {}
 
     public record CorrectionDto(

@@ -154,7 +154,16 @@ public class SurveyService {
         var sharingBefore = editLink ? questionSharing(survey) : null;
         boolean quizBefore = previous != null && previous.isQuiz;
         var questionIdsBefore = survey.questions.stream().map(q -> q.id).collect(java.util.stream.Collectors.toSet());
+        var poolsBefore = poolSignature(survey);
         mapper.applyUpdate(survey, req);
+        if (!poolsBefore.equals(poolSignature(survey)) && responses.countBySurvey(survey.id) > 0) {
+            throw new org.acme.exception.SurveyIncompleteException(
+                "Random questions can't be changed once there are responses. Duplicate the survey to change them.");
+        }
+        if (survey.status == SurveyStatus.PUBLISHED && !QuestionPools.active(survey).isEmpty()) {
+            ensurePoolsDrawable(survey);
+            runService.snapshotContents(survey).forEach(SurveyService::ensurePoolsDrawable);
+        }
         var added = survey.questions.stream().filter(q -> !questionIdsBefore.contains(q.id)).toList();
         var readded = responses.questionsWithAnswers(added.stream().map(q -> q.id).toList());
         added.stream().filter(q -> readded.contains(q.id)).forEach(q -> q.typeChangedAt = java.time.Instant.now());
@@ -313,6 +322,11 @@ public class SurveyService {
     private static String scoringSignature(Survey survey) {
         if (survey.settings == null || !survey.settings.isQuiz) return "";
         var signature = new StringBuilder(String.valueOf(survey.settings.liveMode));
+        for (var pool : QuestionPools.active(survey)) {
+            signature.append('|').append(pool.config().sectionId).append('/').append(pool.config().count)
+                .append('/').append(pool.target()).append('/')
+                .append(pool.candidates().stream().map(q -> q.id).sorted().toList());
+        }
         var byId = survey.questions.stream()
             .sorted(java.util.Comparator.comparing(q -> q.id, java.util.Comparator.nullsFirst(String::compareTo)))
             .toList();
@@ -351,6 +365,34 @@ public class SurveyService {
             if (hasBlankLabel(q.options()) || hasBlankLabel(q.rows()) || hasBlankLabel(q.columns())) {
                 throw new org.acme.exception.SurveyIncompleteException(
                     "Question " + n + " has an empty answer option — fill it in before publishing.");
+            }
+        }
+    }
+
+    private String poolSignature(Survey survey) {
+        if (survey.settings == null || survey.settings.questionPools == null || survey.settings.questionPools.isEmpty()) {
+            return "";
+        }
+        var signature = new StringBuilder(QuestionPools.signature(survey));
+        runService.snapshotContents(survey).forEach(content -> signature.append('|').append(QuestionPools.signature(content)));
+        return signature.toString();
+    }
+
+    private static void ensurePoolsDrawable(Survey survey) {
+        if (!QuestionPools.checkable(survey)) {
+            throw new org.acme.exception.SurveyIncompleteException(
+                "The pages with random questions have too many points to check. Use smaller point values.");
+        }
+        for (var pool : QuestionPools.active(survey)) {
+            if (pool.target() == null && !QuestionPools.equalPoints(survey, pool)) {
+                throw new org.acme.exception.SurveyIncompleteException(
+                    "The questions of a page with random questions have different points."
+                        + " Set the points each participant gets on that page before publishing.");
+            }
+            if (!QuestionPools.hasDraw(survey, pool)) {
+                throw new org.acme.exception.SurveyIncompleteException(
+                    "No " + pool.count() + " questions of a page with random questions add up to "
+                        + pool.target() + " points. Change the number of questions or the points before publishing.");
             }
         }
     }

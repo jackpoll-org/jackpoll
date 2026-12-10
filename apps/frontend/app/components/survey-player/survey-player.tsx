@@ -124,6 +124,7 @@ export function SurveyPlayer({
   initialAnswers,
   initialDraftToken,
   editToken,
+  drawnQuestionIds,
   preview = false,
   runId,
   onRunError,
@@ -139,6 +140,7 @@ export function SurveyPlayer({
   initialDraftToken?: string;
   /** When set, the player edits an existing response in place (issue #40). */
   editToken?: string;
+  drawnQuestionIds?: string[] | null;
   runId?: string;
   onRunError?: (code: RunErrorCode, nextOpensAt?: string) => void;
 }) {
@@ -150,8 +152,8 @@ export function SurveyPlayer({
     resolveContentLocale(baseSurvey, locale),
   );
   const survey = useMemo(
-    () => shuffleSurvey(localizeSurvey(baseSurvey, contentLang)),
-    [baseSurvey, contentLang],
+    () => shuffleSurvey(localizeSurvey(baseSurvey, contentLang), undefined, drawnQuestionIds),
+    [baseSurvey, contentLang, drawnQuestionIds],
   );
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>(
     () => initialAnswers ?? {},

@@ -24,7 +24,7 @@ import { useSaveAfterPause } from "@/app/hooks/use-save-after-pause";
 import { useTranslation } from "@/app/i18n/context";
 import { uploadFileUrl } from "@/app/lib/survey/api";
 import { formatAnswer } from "@/app/lib/survey/export";
-import { buildAllPages } from "@/app/lib/survey/pagination";
+import { drawnPages } from "@/app/lib/survey/pools";
 import {
   hasAnswer,
   isAutoScored,
@@ -112,7 +112,7 @@ export function GradingView({ surveyId, responseId, sessionId }: GradingViewProp
     );
   }
 
-  const pages = buildAllPages(survey.data);
+  const pages = drawnPages(survey.data, response.drawnQuestionIds);
   const pendingIndex = nextPendingIndex(ordered, index);
   const isQuiz = survey.data.settings.isQuiz;
   const liveMode = survey.data.settings.liveMode === true;

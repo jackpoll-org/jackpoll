@@ -131,6 +131,7 @@ export interface SurveySettings {
   showProgressBar: boolean;
   shuffleQuestions: boolean;
   shuffleOptions?: boolean;
+  questionPools?: QuestionPool[] | null;
   // Quiz mode (issue #10) — forward-compat, unused in milestone 1
   isQuiz: boolean;
   timeLimit?: number;
@@ -217,6 +218,13 @@ export interface CompletionButton {
   url?: string | null;
   newTab?: boolean;
   enabled: boolean;
+}
+
+export interface QuestionPool {
+  sectionId: string | null;
+  count: number;
+  points?: number | null;
+  questionPoints?: Record<string, number> | null;
 }
 
 export interface GradeStep {
@@ -532,6 +540,7 @@ export interface SurveyResponseDto {
   resultCode?: string | null;
   corrections?: AnswerCorrection[] | null;
   outcomeId?: string | null;
+  drawnQuestionIds?: string[] | null;
 }
 
 export interface AnswerCorrection {

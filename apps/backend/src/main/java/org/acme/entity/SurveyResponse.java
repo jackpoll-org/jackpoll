@@ -5,6 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -88,6 +91,10 @@ public class SurveyResponse extends PanacheEntityBase {
      *  null outside live mode and for answers from before sessions existed. */
     @Column(name = "session_id", length = 36)
     public String sessionId;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "drawn_question_ids", columnDefinition = "jsonb")
+    public List<String> drawnQuestionIds;
 
     @OneToMany(mappedBy = "response", cascade = CascadeType.ALL, orphanRemoval = true)
     public List<ResponseAnswer> answers = new ArrayList<>();

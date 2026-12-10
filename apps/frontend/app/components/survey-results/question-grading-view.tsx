@@ -16,6 +16,7 @@ import {
   maxPointsFor,
 } from "@/app/lib/survey/grading";
 import { questionsInPageOrder } from "@/app/lib/survey/pagination";
+import { undrawn } from "@/app/lib/survey/pools";
 import { AnswerGroupCard } from "./answer-group-card";
 
 interface QuestionGradingViewProps {
@@ -75,6 +76,7 @@ export function QuestionGradingView({ surveyId, questionId, sessionId }: Questio
 
   const groups = groupAnswers(question, ordered);
   const answered = groups.reduce((n, g) => n + g.responses.length, 0);
+  const notDrawn = ordered.filter((r) => undrawn(survey.data!, r.drawnQuestionIds).has(question.id)).length;
   const ungraded = isAutoScored(question)
     ? 0
     : groups
@@ -138,9 +140,14 @@ export function QuestionGradingView({ surveyId, questionId, sessionId }: Questio
       ))}
 
       {groups.length === 0 && <p className="text-sm text-muted-foreground">{t("grading.byQuestion.noAnswers")}</p>}
-      {ordered.length > answered && (
+      {ordered.length - notDrawn > answered && (
         <p className="text-sm text-muted-foreground">
-          {t("grading.byQuestion.unanswered", { n: String(ordered.length - answered) })}
+          {t("grading.byQuestion.unanswered", { n: String(ordered.length - notDrawn - answered) })}
+        </p>
+      )}
+      {notDrawn > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("grading.byQuestion.notDrawn", { n: String(notDrawn) })}
         </p>
       )}
     </div>
