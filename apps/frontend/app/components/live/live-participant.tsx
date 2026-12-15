@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Check, Loader2, Presentation, X } from "lucide-react";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
@@ -15,6 +16,7 @@ import { Leaderboard } from "./leaderboard";
 import { TimerRing } from "./timer-ring";
 import { answerTile } from "@/app/lib/live/answer-tiles";
 import { QUIZ_GAME_DEFAULT_SECONDS } from "@/app/lib/live/quiz-game";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import { isPoll } from "@/app/lib/survey/grading";
 import { playCorrect, playTick, playWrong } from "@/app/lib/live/sound";
 import { getQuestionTypeDefinition } from "@/app/components/question-types/registry";
@@ -156,9 +158,11 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
   const isPage = (slide?.questions.length ?? 0) > 1;
   const numbering = questionNumber(questions, index ?? 0);
   const heading = isPage
-    ? slide?.title ||
-      t("live.pageOf", { current: String(numbering.current), total: String(numbering.total) })
-    : question?.title || t("player.untitledQuestion");
+    ? <InlineText
+        text={slide?.title}
+        fallback={t("live.pageOf", { current: String(numbering.current), total: String(numbering.total) })}
+      />
+    : <InlineText text={question?.title} fallback={t("player.untitledQuestion")} />;
   // A page shows its question titles even when phones hide the question text,
   // so participants can tell its questions apart.
   const showHeading = (isPage || !hideQuestion) && !!heading;
@@ -233,7 +237,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
     for (const q of asked) {
       const error = validateAnswer(q, answers[q.id], t);
       if (error) {
-        toast.error(isPage ? `${q.title || t("player.untitledQuestion")}: ${error}` : error);
+        toast.error(isPage ? `${plainInline(q.title) || t("player.untitledQuestion")}: ${error}` : error);
         return;
       }
     }
@@ -501,7 +505,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
             </CardTitle>
           ) : (
             <CardTitle className="text-lg font-semibold">
-              {question.title || t("player.untitledQuestion")}
+              {heading}
             </CardTitle>
           )}
           <TimerRing remaining={remaining} fraction={timerFraction} />
@@ -527,7 +531,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
                 <button
                   key={opt.id}
                   type="button"
-                  aria-label={opt.label}
+                  aria-label={plainInline(opt.label)}
                   disabled={submit.isPending}
                   onClick={() => send({ [question.id]: opt.id })}
                   className={`flex min-h-28 items-center justify-center rounded-xl text-white transition-[color,background-color,transform] duration-150 active:scale-95 disabled:opacity-60 ${tile.color}`}

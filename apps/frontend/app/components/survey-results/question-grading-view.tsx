@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ChevronLeft, ChevronRight, UserRound } from "lucide-react";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import { Skeleton } from "@/app/components/ui/skeleton";
@@ -121,8 +122,8 @@ export function QuestionGradingView({ surveyId, questionId, sessionId }: Questio
             {" · "}
             {t("grading.byQuestion.maxPoints", { max: String(maxPointsFor(question)) })}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight break-words">
-            {question.title || t("results.untitledQuestion")}
+          <h1 className="text-2xl font-bold tracking-tight break-words [&_strong]:font-black">
+            <InlineText text={question.title} fallback={t("results.untitledQuestion")} />
           </h1>
         </div>
       </div>

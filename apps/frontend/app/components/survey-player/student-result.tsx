@@ -1,10 +1,11 @@
 "use client";
 
+import { AnswerText } from "@/app/components/common/answer-text";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Badge } from "@/app/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/components/ui/table";
 import { useTranslation } from "@/app/i18n/context";
-import { formatAnswer } from "@/app/lib/survey/export";
 import { hasAnswer, isManuallyGraded, maxPointsFor } from "@/app/lib/survey/grading";
 import { drawnPages } from "@/app/lib/survey/pools";
 import type { AnswerInput, Question, GradeStep, StudentResult, SurveyResponseDto } from "@/app/types/survey";
@@ -81,7 +82,7 @@ function AnswerRow({ question, answer }: { question: Question; answer?: AnswerIn
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <CardTitle className="min-w-0 text-base font-medium">
-          {question.title || t("results.untitledQuestion")}
+          <InlineText text={question.title} fallback={t("results.untitledQuestion")} />
         </CardTitle>
         {scored && (
           <span className="text-sm text-muted-foreground tabular-nums">
@@ -91,7 +92,7 @@ function AnswerRow({ question, answer }: { question: Question; answer?: AnswerIn
       </CardHeader>
       <CardContent className="grid gap-3">
         <p className="text-sm break-words whitespace-pre-wrap">
-          {answered ? formatAnswer(question, answer?.value) : t("grading.noAnswer")}
+          {answered ? <AnswerText question={question} value={answer?.value} /> : t("grading.noAnswer")}
         </p>
         {answer?.feedback && (
           <div className="grid gap-1 rounded-lg border p-3">

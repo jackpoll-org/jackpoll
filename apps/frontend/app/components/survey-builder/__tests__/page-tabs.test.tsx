@@ -121,6 +121,15 @@ describe("PageTabs", () => {
     expect(screen.getByRole("button", { name: "Demographics" })).toBeTruthy();
   });
 
+  it("names a formatted page in plain text and previews its title", () => {
+    mock.survey = surveyWith([{ id: "sec-a", title: "**Your** team" }]);
+    mock.activePageId = "sec-a";
+    render(<PageTabs />);
+
+    expect(screen.getByRole("button", { name: "Your team" })).toBeTruthy();
+    expect(screen.getByTestId("format-preview").querySelector("strong")?.textContent).toBe("Your");
+  });
+
   it("clicking a page chip selects it", () => {
     mock.survey = surveyWith([{ id: "sec-a" }]);
     render(<PageTabs />);

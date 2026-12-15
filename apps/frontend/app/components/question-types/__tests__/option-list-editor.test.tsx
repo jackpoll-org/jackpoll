@@ -66,3 +66,24 @@ describe("OptionListEditor reordering (#10)", () => {
     expect(onChange.mock.calls[0][0].map((o: Option) => o.id)).toEqual(["b", "a", "c"]);
   });
 });
+
+describe("OptionListEditor formatting", () => {
+  it("formats the focused option's label and names the row's controls without markers", () => {
+    const onChange = vi.fn();
+    const formatted = [{ id: "a", label: "**Red** car" }, options[1]];
+    render(<OptionListEditor label="Options" options={formatted} onChange={onChange} />);
+    expect(screen.getByRole("button", { name: "qedit.dragReorder:Red car" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "qedit.removeItem:Red car" })).toBeTruthy();
+    expect(screen.getAllByTestId("format-preview")).toHaveLength(1);
+
+    const input = screen.getByDisplayValue<HTMLInputElement>("Green");
+    input.focus();
+    expect(screen.queryByRole("button", { name: "builder.format.strikethrough" })).toBeNull();
+    input.setSelectionRange(0, 5);
+    fireEvent.select(input);
+    fireEvent.keyDown(input, { key: "i", metaKey: true });
+    expect(onChange).toHaveBeenLastCalledWith([formatted[0], { id: "b", label: "*Green*" }]);
+    fireEvent.click(screen.getByRole("button", { name: "builder.format.strikethrough" }));
+    expect(onChange).toHaveBeenLastCalledWith([formatted[0], { id: "b", label: "~~Green~~" }]);
+  });
+});

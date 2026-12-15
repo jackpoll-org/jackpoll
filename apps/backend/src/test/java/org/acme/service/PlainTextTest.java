@@ -36,6 +36,7 @@ class PlainTextTest {
             " \n".repeat(n / 2) + "x",
             " __a".repeat(n / 4),
             " ~~a".repeat(n / 4),
+            "[a](" + "b".repeat(n) + ")",
             "[a](b(".repeat(n / 6),
             "[a](b \"".repeat(n / 7)
         );

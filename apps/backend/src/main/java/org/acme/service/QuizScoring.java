@@ -185,13 +185,7 @@ public final class QuizScoring {
     }
 
     private static int choicePoints(Question q, Map<String, Integer> options, Object value) {
-        if (value instanceof String s) return Math.max(0, options.getOrDefault(s, 0));
-        if (!(value instanceof List<?> list)) return 0;
-        var selected = new HashSet<String>();
-        for (var item : list) {
-            if (item instanceof String s) selected.add(s);
-        }
-        int sum = selected.stream().mapToInt(id -> options.getOrDefault(id, 0)).sum();
+        int sum = new HashSet<>(ChoiceAnswers.optionIds(value)).stream().mapToInt(id -> options.getOrDefault(id, 0)).sum();
         return Math.max(0, Math.min(sum, pointsFor(q)));
     }
 
@@ -206,12 +200,8 @@ public final class QuizScoring {
     }
 
     private static int partialCredit(Question q, Object value) {
-        if (!(value instanceof List<?> list)) return 0;
         var correct = new HashSet<>(q.correctAnswers);
-        var selected = new HashSet<String>();
-        for (var item : list) {
-            if (item instanceof String s) selected.add(s);
-        }
+        var selected = new HashSet<>(ChoiceAnswers.optionIds(value));
         int hits = 0;
         int misses = 0;
         for (var s : selected) {
@@ -227,15 +217,11 @@ public final class QuizScoring {
         var correct = q.correctAnswers;
         switch (q.type) {
             case MULTIPLE_CHOICE, DROPDOWN -> {
-                return value instanceof String s && correct.contains(s);
+                var selected = new HashSet<>(ChoiceAnswers.optionIds(value));
+                return selected.size() == 1 && correct.containsAll(selected);
             }
             case CHECKBOXES -> {
-                if (!(value instanceof List<?> list)) return false;
-                var selected = new HashSet<String>();
-                for (var item : list) {
-                    if (item instanceof String s) selected.add(s);
-                }
-                return selected.equals(new HashSet<>(correct));
+                return new HashSet<>(ChoiceAnswers.optionIds(value)).equals(new HashSet<>(correct));
             }
             case SHORT_ANSWER -> {
                 return matchedAnswer(q, value).isPresent();

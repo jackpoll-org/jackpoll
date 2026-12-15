@@ -20,10 +20,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/app/components/ui/select";
+import { InlineFormatField } from "@/app/components/common/inline-format-field";
 import { Separator } from "@/app/components/ui/separator";
 import { Badge } from "@/app/components/ui/badge";
 import type { Question } from "@/app/types/survey";
 import { getQuestionTypeDefinition } from "@/app/components/question-types/registry";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import { hasLogic } from "@/app/lib/survey/logic";
 import { getPrecedingQuestions } from "@/app/lib/survey/pagination";
 import { useBuilder } from "./builder-context";
@@ -31,6 +33,7 @@ import { useTranslation } from "@/app/i18n/context";
 import { CollabTextInput } from "./collab-text-input";
 import { QuestionValidationEditor } from "./question-validation-editor";
 import { QuestionLogicEditor } from "./question-logic-editor";
+import { QuestionTypeMenu } from "./question-type-menu";
 import { DeleteQuestionButton } from "./delete-question-button";
 import { inCombinedWordcloud } from "@/app/lib/results/combined-wordcloud";
 import { QuestionQuizEditor, QuizPointsField, hasQuizPoints } from "./question-quiz-editor";
@@ -82,8 +85,7 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
   // Collaborators currently editing this question (issue #85).
   const peers = focusByQuestion.get(question.id) ?? [];
   const peer = peers[0];
-  const def = getQuestionTypeDefinition(question.type);
-  const { Editor, icon: Icon } = def;
+  const { Editor } = getQuestionTypeDefinition(question.type);
   // Conditional logic may reference any question the respondent answers before
   // this one — earlier pages included — not just the current page's array
   // prefix. `index` is page-local, so slicing the flat list with it was wrong.
@@ -131,8 +133,11 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
             >
               <GripVertical className="size-4" />
             </button>
-            <Icon className="size-4" />
-            {t(def.labelKey)}
+            <QuestionTypeMenu
+              question={question}
+              settings={survey.settings}
+              onChange={(patch) => updateQuestion(question.id, patch)}
+            />
             {hasLogic(question) && (
               <Badge variant="outline" className="gap-1 font-normal">
                 <GitBranch className="size-3" />
@@ -183,23 +188,25 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
               *
             </span>
           )}
-          <CollabTextInput
-            questionId={question.id}
-            field="title"
-            value={question.title}
-            onChange={(v) => updateQuestion(question.id, { title: v })}
-            placeholder={
-              answerable
-                ? t("builder.question.titlePlaceholder")
-                : t("builder.question.headingPlaceholder")
-            }
-            className={
-              titleMissing
-                ? "text-base border-destructive focus-visible:ring-destructive"
-                : "text-base"
-            }
-            aria-invalid={titleMissing}
-          />
+          <InlineFormatField value={question.title} onChange={(v) => updateQuestion(question.id, { title: v })}>
+            <CollabTextInput
+              questionId={question.id}
+              field="title"
+              value={question.title}
+              onChange={(v) => updateQuestion(question.id, { title: v })}
+              placeholder={
+                answerable
+                  ? t("builder.question.titlePlaceholder")
+                  : t("builder.question.headingPlaceholder")
+              }
+              className={
+                titleMissing
+                  ? "text-base border-destructive focus-visible:ring-destructive"
+                  : "text-base"
+              }
+              aria-invalid={titleMissing}
+            />
+          </InlineFormatField>
           {precedingQuestions.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -223,7 +230,7 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
                       })
                     }
                   >
-                    {q.title || t("builder.question.untitled")}
+                    {plainInline(q.title) || t("builder.question.untitled")}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -301,7 +308,7 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
                       )}
                       {sections.map((s, i) => (
                         <SelectItem key={s.id} value={s.id}>
-                          {s.title?.trim() ||
+                          {plainInline(s.title?.trim()) ||
                             t("builder.page.numbered", { n: String(i + (hasFirstPage ? 2 : 1)) })}
                         </SelectItem>
                       ))}

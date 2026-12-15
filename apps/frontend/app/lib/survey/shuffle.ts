@@ -1,5 +1,6 @@
 import type { Question, Survey } from "@/app/types/survey";
 import { isAnswerable } from "./content-block";
+import { isPoll } from "./grading";
 import { getLogicRule } from "./logic";
 import { sectionKey } from "./pagination";
 import { TOKEN } from "./piping";
@@ -106,7 +107,7 @@ function notDrawn(survey: Survey, seed: string, drawn?: readonly string[] | null
 }
 
 export function shuffleSurvey(survey: Survey, seedOverride?: string, drawn?: readonly string[] | null): Survey {
-  const { shuffleQuestions, shuffleOptions: options, liveMode } = survey.settings;
+  const { shuffleQuestions, shuffleOptions: options, liveMode, isQuiz } = survey.settings;
   if (liveMode || (!shuffleQuestions && !options && activePools(survey).length === 0)) return survey;
   const seed = seedOverride ?? shuffleSeed(survey.id);
   const hidden = notDrawn(survey, seed, drawn);
@@ -114,6 +115,6 @@ export function shuffleSurvey(survey: Survey, seedOverride?: string, drawn?: rea
   const ordered = shuffleQuestions ? shuffleQuestionOrder(pooled, seed) : pooled.questions;
   return {
     ...pooled,
-    questions: options ? ordered.map((q) => shuffleOptions(q, seed)) : ordered,
+    questions: options ? ordered.map((q) => (isQuiz && isPoll(q) ? q : shuffleOptions(q, seed))) : ordered,
   };
 }

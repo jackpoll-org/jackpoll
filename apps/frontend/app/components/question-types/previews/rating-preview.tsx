@@ -3,6 +3,7 @@
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ratingConfig, ratingRange } from "../editors/rating-editor";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import type { QuestionPreviewProps } from "../types";
 
 const EMOJIS = ["😡", "😕", "😐", "🙂", "😍"];
@@ -25,7 +26,7 @@ export function RatingPreview({
 
   if (cfg.variant === "stars") {
     return (
-      <div className="flex items-center gap-1" role="radiogroup" aria-label={question.title}>
+      <div className="flex items-center gap-1" role="radiogroup" aria-label={plainInline(question.title)}>
         {Array.from({ length: cfg.max }, (_, i) => i + 1).map((n) => {
           const filled = current != null && n <= current;
           return (
@@ -56,7 +57,7 @@ export function RatingPreview({
 
   if (cfg.variant === "emoji") {
     return (
-      <div className="flex items-center gap-2" role="radiogroup" aria-label={question.title}>
+      <div className="flex items-center gap-2" role="radiogroup" aria-label={plainInline(question.title)}>
         {EMOJIS.map((emoji, i) => {
           const n = i + 1;
           return (
@@ -87,7 +88,7 @@ export function RatingPreview({
   const numbers = Array.from({ length: max - min + 1 }, (_, i) => min + i);
   return (
     <div className="grid gap-1.5">
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={question.title}>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={plainInline(question.title)}>
         {numbers.map((n) => (
           <button
             key={n}

@@ -34,7 +34,11 @@ public final class ResponseDtos {
         Integer awardedPoints,
         Integer autoPoints,
         String feedback
-    ) {}
+    ) {
+        public AnswerDto withValue(Object next) {
+            return new AnswerDto(questionId, next, awardedPoints, autoPoints, feedback);
+        }
+    }
 
     /** Points for one manually graded answer; null clears the grade. */
     public record GradeDto(@NotNull @Size(max = 128) String questionId, Integer points) {}
@@ -95,7 +99,12 @@ public final class ResponseDtos {
         /** Questions the player showed, so corrections skip ones hidden by branching. */
         @Size(max = 1000) List<@NotNull @Size(max = 128) String> shownQuestionIds,
         @Size(max = 36) String runId
-    ) {}
+    ) {
+        public SubmitResponseRequest withAnswers(List<AnswerDto> next) {
+            return new SubmitResponseRequest(durationMs, next, honeypot, beginToken, clientId, captcha, respondentEmail,
+                preview, respondentName, respondentToken, locale, shownQuestionIds, runId);
+        }
+    }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ResponseDto(

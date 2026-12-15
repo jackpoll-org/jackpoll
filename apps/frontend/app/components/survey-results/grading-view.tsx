@@ -14,6 +14,8 @@ import {
   SkipForward,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnswerText } from "@/app/components/common/answer-text";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
@@ -23,7 +25,6 @@ import { useGradeResponse, useResponses, useSurvey } from "@/app/hooks/survey";
 import { useSaveAfterPause } from "@/app/hooks/use-save-after-pause";
 import { useTranslation } from "@/app/i18n/context";
 import { uploadFileUrl } from "@/app/lib/survey/api";
-import { formatAnswer } from "@/app/lib/survey/export";
 import { drawnPages } from "@/app/lib/survey/pools";
 import {
   hasAnswer,
@@ -268,7 +269,7 @@ function AnswerCard({
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <CardTitle className="min-w-0 text-base font-medium">
-          {question.title || t("results.untitledQuestion")}
+          <InlineText text={question.title} fallback={t("results.untitledQuestion")} />
         </CardTitle>
         {gradable && answered && (
           <PointsInput
@@ -298,7 +299,7 @@ function AnswerCard({
           <ChoiceAnswer question={question} value={answer?.value} />
         ) : (
           <p className="text-sm break-words whitespace-pre-wrap">
-            {formatAnswer(question, answer?.value)}
+            <AnswerText question={question} value={answer?.value} />
           </p>
         )}
         {commentable && answered && (

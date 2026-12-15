@@ -1,6 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { InlineText } from "@/app/components/common/inline-text";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import type { Option } from "@/app/types/survey";
 import { ratingGridConfig } from "../editors/rating-grid-editor";
 import type { QuestionPreviewProps } from "../types";
@@ -46,11 +48,11 @@ export function RatingGridPreview({
       )}
       {rows.map((row) => (
         <div key={row.id} className="flex items-center gap-3">
-          <span className="w-[40%] text-sm">{row.label}</span>
+          <span className="w-[40%] text-sm"><InlineText text={row.label} /></span>
           <div
             className="flex flex-1 flex-wrap gap-1.5"
             role="radiogroup"
-            aria-label={row.label}
+            aria-label={plainInline(row.label)}
           >
             {scale.map((n) => {
               const selected = answer[row.id] === n;
@@ -59,7 +61,7 @@ export function RatingGridPreview({
                   key={n}
                   type="button"
                   disabled={!interactive}
-                  aria-label={`${row.label}: ${n}`}
+                  aria-label={`${plainInline(row.label)}: ${n}`}
                   aria-pressed={selected}
                   onClick={() => set(row.id, n)}
                   className={cn(

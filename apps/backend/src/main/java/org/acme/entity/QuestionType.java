@@ -37,6 +37,11 @@ public enum QuestionType {
         return this != CONTENT;
     }
 
+    /** Questions answered by picking options, whose answers stay readable when switched between each other. */
+    public boolean isChoice() {
+        return this == MULTIPLE_CHOICE || this == DROPDOWN || this == CHECKBOXES;
+    }
+
     @JsonValue
     public String json() {
         return json;

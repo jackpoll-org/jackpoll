@@ -5,6 +5,16 @@ import type { AnswerValue } from "@/app/lib/survey/validation";
 /** Matches piping tokens like {{questionId}} (ids are uuid / slug-ish). */
 export const TOKEN = /\{\{\s*([\w-]+)\s*\}\}/g;
 
+const lookups = new WeakMap<Question[], Map<string, Question>>();
+
+function questionsById(questions: Question[]): Map<string, Question> {
+  const known = lookups.get(questions);
+  if (known) return known;
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  lookups.set(questions, byId);
+  return byId;
+}
+
 /**
  * Replace {{questionId}} tokens in text with the readable value of that
  * question's current answer (issue #29). Unknown or empty references resolve
@@ -16,8 +26,8 @@ export function resolvePiping(
   questions: Question[],
   fallback = "",
 ): string {
-  if (!text) return text ?? "";
-  const byId = new Map(questions.map((q) => [q.id, q]));
+  if (!text?.includes("{{")) return text ?? "";
+  const byId = questionsById(questions);
   return text.replace(TOKEN, (_match, id: string) => {
     const question = byId.get(id);
     const value = answers[id];

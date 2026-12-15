@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Checkbox } from "@/app/components/ui/checkbox";
 import { Input } from "@/app/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/app/components/ui/radio-group";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import type { Option } from "@/app/types/survey";
 import type { QuestionEditorProps } from "../types";
 import { OptionListEditor } from "./option-list-editor";
@@ -24,7 +25,7 @@ import {
 function CorrectMarker({ question, option, onChange }: QuestionEditorProps & { option: Option }) {
   const { t } = useTranslation();
   const correct = question.correctAnswers ?? [];
-  const label = t("builder.quiz.markCorrect", { label: option.label || t("qedit.noun.option") });
+  const label = t("builder.quiz.markCorrect", { label: plainInline(option.label) || t("qedit.noun.option") });
   const fromPoints = optionPoints(question) != null;
 
   if (question.type !== "checkboxes") {
@@ -60,7 +61,7 @@ function OptionPointsInput({ question, option, onChange }: QuestionEditorProps &
       className="w-20 shrink-0"
       value={draft ?? (value ?? "")}
       placeholder={String(placeholder)}
-      aria-label={t("builder.quiz.pointsFor", { label: option.label || t("qedit.noun.option") })}
+      aria-label={t("builder.quiz.pointsFor", { label: plainInline(option.label) || t("qedit.noun.option") })}
       onChange={(e) => {
         setDraft(e.target.value);
         if (e.target.value === "") return;

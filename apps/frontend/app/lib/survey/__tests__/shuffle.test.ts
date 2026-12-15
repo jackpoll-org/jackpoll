@@ -91,6 +91,21 @@ describe("shuffleSurvey", () => {
     expect(labels.slice(0, 3).every((l) => l !== "abcdef" && l.split("").toSorted().join("") === "abcdef")).toBe(true);
     expect(labels.slice(3)).toEqual(["abcdef", "abcdef"]);
   });
+
+  it("keeps the options of quiz polls in order but still moves the poll itself", () => {
+    const polls = many.map((id) => ({ ...q(id, null, "multiple-choice"), settings: { poll: true } }));
+    const labels = (s: Survey) => s.questions.map((x) => x.options!.map((o) => o.label).join(""));
+    const quiz = survey([...polls, q("scored", null, "multiple-choice")], {
+      isQuiz: true, shuffleOptions: true, shuffleQuestions: true,
+    });
+    const out = shuffleSurvey(quiz, "seed");
+    expect(ids(out)).not.toEqual(ids(quiz));
+    const scored = ids(out).indexOf("scored");
+    expect(labels(out)[scored]).not.toBe("abcdef");
+    expect(labels(out).toSpliced(scored, 1).every((l) => l === "abcdef")).toBe(true);
+    const plain = shuffleSurvey(survey(polls, { shuffleOptions: true }), "seed");
+    expect(labels(plain)).not.toContain("abcdef");
+  });
 });
 
 describe("shuffleSeed", () => {

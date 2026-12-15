@@ -9,7 +9,7 @@ final class PlainText {
     private static final Pattern HEADING = Pattern.compile("(?m)^[ \\t]{0,3}#{1,6}[ \\t]+");
     private static final Pattern QUOTE = Pattern.compile("(?m)^[ \\t]{0,3}>[ \\t]?");
     private static final Pattern BULLET = Pattern.compile("(?m)^([ \\t]*)[-*+][ \\t]+");
-    private static final Pattern LINK = Pattern.compile("!?\\[([^\\[\\]\\n]*)\\]\\((?:[^()\\s]|\\([^()\\s]*\\))*(?:[ \\t]+\"[^\"\\n]*\")?\\)");
+    private static final Pattern LINK = Pattern.compile("!?\\[([^\\[\\]\\n]*)\\]\\((?:[^()\\s]|\\([^()\\s]*\\))*+(?:[ \\t]+\"[^\"\\n]*\")?\\)");
     private static final Pattern STRONG = Pattern.compile(
         "\\*\\*(?!\\s)([^*\\n]+?)(?<!\\s)\\*\\*|__(?!\\s)([^_\\n]+?)(?<!\\s)__|~~(?!\\s)([^~\\n]+?)(?<!\\s)~~");
     private static final Pattern EMPHASIS = Pattern.compile("(?<![\\w*])([*_])(?!\\s)([^*_\\n]+?)(?<!\\s)\\1(?![\\w*])");

@@ -54,6 +54,47 @@ class QuizScoringTest {
         assertFalse(QuizScoring.isCorrect(question, List.of("a", "b", "c")));
     }
 
+    private static Question withOptions(Question question, String... ids) {
+        question.options = new java.util.ArrayList<>();
+        for (var id : ids) {
+            var option = new org.acme.entity.QuestionOption();
+            option.id = id;
+            option.kind = org.acme.entity.OptionKind.OPTION;
+            question.options.add(option);
+        }
+        return question;
+    }
+
+    @Test
+    void answersFromBeforeATypeSwitchAreScoredByWhatWasPicked() {
+        for (var type : List.of(QuestionType.MULTIPLE_CHOICE, QuestionType.DROPDOWN)) {
+            var single = q("q1", type, 2, List.of("a"));
+            assertEquals(2, QuizScoring.autoPoints(single, List.of("a")));
+            assertEquals(0, QuizScoring.autoPoints(single, List.of("b")));
+            assertEquals(0, QuizScoring.autoPoints(single, List.of("a", "b")));
+            assertEquals(0, QuizScoring.autoPoints(single, List.of()));
+        }
+        assertEquals(2, QuizScoring.autoPoints(q("q1", QuestionType.CHECKBOXES, 2, List.of("a")), "a"));
+        var several = q("q1", QuestionType.CHECKBOXES, 4, List.of("a", "b"));
+        assertEquals(0, QuizScoring.autoPoints(several, "a"));
+        several.settings = Map.of("partialCredit", true);
+        assertEquals(2, QuizScoring.autoPoints(several, "a"));
+    }
+
+    @Test
+    void optionPointsOfAnswersFromBeforeATypeSwitchStayWithinTheMaximum() {
+        Map<String, Object> settings = Map.of("optionPoints", Map.of("a", 1, "b", 3, "c", -2));
+        var single = withOptions(q("q1", QuestionType.MULTIPLE_CHOICE, 1, List.of("b")), "a", "b", "c");
+        single.settings = settings;
+        assertEquals(1, QuizScoring.autoPoints(single, List.of("a")));
+        assertEquals(3, QuizScoring.autoPoints(single, List.of("a", "b")));
+        assertEquals(0, QuizScoring.autoPoints(single, List.of("a", "c")));
+        var multi = withOptions(q("q1", QuestionType.CHECKBOXES, 1, List.of("a", "b")), "a", "b", "c");
+        multi.settings = settings;
+        assertEquals(3, QuizScoring.autoPoints(multi, "b"));
+        assertEquals(0, QuizScoring.autoPoints(multi, "c"));
+    }
+
     @Test
     void partialCredit_correctChoicesAddWrongOnesSubtractNeverBelowZero() {
         var question = q("q1", QuestionType.CHECKBOXES, 3, List.of("a", "b", "c"));
@@ -64,7 +105,7 @@ class QuizScoringTest {
         assertEquals(0, QuizScoring.autoPoints(question, List.of("a", "x", "y")));
         assertEquals(0, QuizScoring.autoPoints(question, List.of("x")));
         assertEquals(2, QuizScoring.autoPoints(question, List.of("a", "a", "b")));
-        assertEquals(0, QuizScoring.autoPoints(question, "a"));
+        assertEquals(1, QuizScoring.autoPoints(question, "a"));
         assertEquals(0, QuizScoring.autoPoints(question, null));
     }
 

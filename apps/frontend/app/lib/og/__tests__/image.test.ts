@@ -88,6 +88,11 @@ describe("link preview design", () => {
     expect(surveyCard(ballotSurvey({ ogStyle: "neon" as SurveySettings["ogStyle"] })).style).toBe("classic");
   });
 
+  it("prints formatted option labels without markers", () => {
+    const card = surveyCard(survey({}, [question("multiple-choice", ["**A**", "2 * 3"])]));
+    expect(card.ballot?.options).toEqual(["A", "2 * 3"]);
+  });
+
   it("keeps the first question off the image when the owner hides it", () => {
     expect(surveyCard(ballotSurvey({})).ballot?.options).toEqual(["A", "B"]);
     expect(surveyCard(ballotSurvey({ ogShowQuestion: false })).ballot).toBeUndefined();

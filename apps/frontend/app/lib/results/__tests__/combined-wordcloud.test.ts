@@ -105,6 +105,19 @@ describe("wordcloudHues", () => {
 });
 
 describe("combineWordclouds", () => {
+  it("shows formatted option labels plain but a respondent's own words literally", () => {
+    const choice = {
+      id: "mc", type: "multiple-choice", title: "Pick", required: false, order: 0,
+      settings: { resultChart: "wordcloud" }, options: [{ id: "a", label: "**Cats**" }],
+    } as unknown as Question;
+    const { words } = combineWordclouds(
+      [choice, cloudQuestion("q1", "Hopes")],
+      [cloudResult("mc", { a: 2 }), cloudResult("q1", { "*x*": 1 })],
+      "light",
+    );
+    expect(words.map((w) => w.text)).toEqual(["Cats", "*x*"]);
+  });
+
   const questions = [
     cloudQuestion("q1", "Hopes"),
     { id: "mc", type: "multiple-choice", title: "Pick", required: false, order: 1 } as Question,

@@ -3,12 +3,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Question, Survey } from "@/app/types/survey";
 
-const mock = { survey: {} as Survey, setQuestionSection: vi.fn() };
+const mock = { survey: {} as Survey, setQuestionSection: vi.fn(), updateQuestion: vi.fn() };
 
 vi.mock("../builder-context", () => ({
   useBuilder: () => ({
     ...mock,
-    updateQuestion: vi.fn(),
     removeQuestion: vi.fn(),
     moveQuestion: vi.fn(),
     focusByQuestion: new Map(),
@@ -89,6 +88,51 @@ describe("QuestionCard page dropdown", () => {
       ["__none__", "Page 1"],
       ["a", "Page 2"],
     ]);
+  });
+});
+
+describe("QuestionCard type menu", () => {
+  const short: Question = { ...question(null), correctAnswers: ["Paris"], settings: { answerPoints: { Paris: 2 } } };
+
+  function openMenu(q: Question, settings = {}) {
+    mock.updateQuestion.mockClear();
+    mock.survey = survey([q], [], settings);
+    render(<QuestionCard question={q} index={0} total={1} />);
+    fireEvent.keyDown(screen.getByRole("button", { name: /builder.question.changeType/ }), { key: "Enter" });
+  }
+
+  it("switches the type and everything that depends on it in one update", () => {
+    openMenu(short, { isQuiz: true });
+    fireEvent.click(screen.getByRole("menuitem", { name: "qtype.long-answer" }));
+    expect(mock.updateQuestion).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "builder.question.changeTypeConfirm" }));
+    expect(mock.updateQuestion.mock.calls).toEqual([
+      ["q0", { type: "long-answer", correctAnswers: null, caseSensitiveAnswers: null, settings: {} }],
+    ]);
+  });
+
+  it("switches without asking when nothing is lost", () => {
+    openMenu({ ...short, correctAnswers: null, settings: {} });
+    fireEvent.click(screen.getByRole("menuitem", { name: "qtype.long-answer" }));
+    expect(mock.updateQuestion).toHaveBeenCalledOnce();
+  });
+
+  it("offers the other choice types for a choice question", () => {
+    openMenu({ ...question(null), type: "checkboxes", options: [] });
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["qtype.multiple-choice", "qtype.dropdown"]);
+  });
+
+  it("blocks long answers in a quiz that stores no responses", () => {
+    openMenu(short, { isQuiz: true, doNotStoreResponses: true });
+    expect(screen.getByRole("menuitem", { name: "qtype.long-answer" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("shows a plain label when there is nothing to switch to", () => {
+    const choice: Question = { ...question(null), type: "multiple-choice", options: [] };
+    mock.survey = survey([choice], [], { isQuiz: true, liveMode: true });
+    render(<QuestionCard question={choice} index={0} total={1} />);
+    expect(screen.getByText("qtype.multiple-choice")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /builder.question.changeType/ })).toBeNull();
   });
 });
 

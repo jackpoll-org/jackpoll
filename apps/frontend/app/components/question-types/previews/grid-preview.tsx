@@ -9,6 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/app/components/ui/table";
+import { InlineText } from "@/app/components/common/inline-text";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import type { Option } from "@/app/types/survey";
 import type { QuestionPreviewProps } from "../types";
 import { useTranslation } from "@/app/i18n/context";
@@ -64,7 +66,7 @@ export function GridPreview({
             <TableHead />
             {columns.map((col) => (
               <TableHead key={col.id} className="text-center">
-                {col.label}
+                <InlineText text={col.label} />
               </TableHead>
             ))}
           </TableRow>
@@ -74,13 +76,13 @@ export function GridPreview({
             const rowValue = answer[row.id];
             return (
               <TableRow key={row.id}>
-                <TableCell className="font-medium">{row.label}</TableCell>
+                <TableCell className="font-medium"><InlineText text={row.label} /></TableCell>
                 {columns.map((col) => (
                   <TableCell key={col.id} className="text-center">
                     {multi ? (
                       <Checkbox
                         disabled={isDisabled}
-                        aria-label={`${row.label} – ${col.label}`}
+                        aria-label={`${plainInline(row.label)} – ${plainInline(col.label)}`}
                         checked={
                           Array.isArray(rowValue) && rowValue.includes(col.id)
                         }
@@ -95,7 +97,7 @@ export function GridPreview({
                         type="radio"
                         name={`${question.id}-${row.id}`}
                         disabled={isDisabled}
-                        aria-label={`${row.label} – ${col.label}`}
+                        aria-label={`${plainInline(row.label)} – ${plainInline(col.label)}`}
                         className="size-4 accent-primary"
                         checked={rowValue === col.id}
                         onChange={

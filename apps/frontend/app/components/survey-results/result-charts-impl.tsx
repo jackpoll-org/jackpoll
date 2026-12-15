@@ -15,6 +15,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { InlineText } from "@/app/components/common/inline-text";
 
 const CHART_COLORS = [
   "var(--chart-1)",
@@ -41,6 +42,7 @@ const tickStyle = { fill: "var(--muted-foreground)", fontSize: 12 } as const;
 
 export interface BarDatum {
   label: string;
+  formatted?: string;
   count: number;
 }
 
@@ -88,7 +90,10 @@ export function ResultPieChart({
           ))}
         </Pie>
         <Tooltip contentStyle={tooltipStyle} />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
+        <Legend
+          wrapperStyle={{ fontSize: 12 }}
+          formatter={(label, { payload }) => <InlineText text={(payload as Partial<BarDatum>)?.formatted} fallback={label} />}
+        />
       </PieChart>
     </ResponsiveContainer>
   );
@@ -118,6 +123,7 @@ export function ResultLineChart({ data }: { data: BarDatum[] }) {
 export interface StackedSeries {
   key: string;
   label: string;
+  formatted?: string;
 }
 
 /** Stacked bar chart for grid questions: one row per category, columns stacked. */
@@ -140,7 +146,12 @@ export function ResultStackedBarChart({
         <XAxis type="number" allowDecimals={false} tick={tickStyle} />
         <YAxis type="category" dataKey="row" width={130} tick={tickStyle} />
         <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--accent)" }} />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
+        <Legend
+          wrapperStyle={{ fontSize: 12 }}
+          formatter={(label, { dataKey }) => (
+            <InlineText text={series.find((s) => s.key === dataKey)?.formatted} fallback={label} />
+          )}
+        />
         {series.map((s, i) => (
           <Bar
             key={s.key}

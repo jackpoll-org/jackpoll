@@ -5,6 +5,7 @@ import { Label } from "@/app/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/app/components/ui/radio-group";
 import { formatDateOnly } from "@/app/lib/survey/format";
 import { dateConfig } from "../editors/date-editor";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import type { QuestionPreviewProps } from "../types";
 import { useTranslation } from "@/app/i18n/context";
 import { INTL_LOCALE } from "@/app/i18n/format";
@@ -66,7 +67,7 @@ export function DatePreview({
           max={cfg.dateMax || undefined}
           disabled={!interactive}
           onChange={interactive ? (e) => setPart(e.target.value, timePart) : undefined}
-          aria-label={question.title || "Date"}
+          aria-label={plainInline(question.title) || "Date"}
         />
         <Input
           type="time"
@@ -77,7 +78,7 @@ export function DatePreview({
           max={cfg.timeMax || undefined}
           disabled={!interactive}
           onChange={interactive ? (e) => setPart(datePart, e.target.value) : undefined}
-          aria-label={question.title || "Time"}
+          aria-label={plainInline(question.title) || "Time"}
         />
       </div>
     );
@@ -94,7 +95,7 @@ export function DatePreview({
       max={(isTime ? cfg.timeMax : cfg.dateMax) || undefined}
       disabled={!interactive}
       onChange={interactive ? (e) => onChange?.(e.target.value) : undefined}
-      aria-label={question.title || "Date"}
+      aria-label={plainInline(question.title) || "Date"}
     />
   );
 }

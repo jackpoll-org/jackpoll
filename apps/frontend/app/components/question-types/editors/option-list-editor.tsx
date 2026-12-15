@@ -16,8 +16,10 @@ import {
 } from "@dnd-kit/sortable";
 import type { ReactNode } from "react";
 import { Plus, X } from "lucide-react";
+import { InlineFormatField } from "@/app/components/common/inline-format-field";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import type { Option } from "@/app/types/survey";
 import {
   addOptionLines,
@@ -81,14 +83,20 @@ export function OptionListEditor({
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={options.map((o) => o.id)} strategy={verticalListSortingStrategy}>
           {options.map((option, index) => (
-            <SortableOptionRow key={option.id} id={option.id} label={option.label || noun}>
+            <SortableOptionRow key={option.id} id={option.id} label={plainInline(option.label) || noun}>
               {renderLeading?.(option, index)}
-              <Input
+              <InlineFormatField
+                floating
                 value={option.label}
-                onChange={(e) => onChange(updateOptionLabel(options, option.id, e.target.value))}
-                placeholder={`${noun} ${index + 1}`}
-                aria-label={t("qedit.optionLabel", { noun })}
-              />
+                onChange={(next) => onChange(updateOptionLabel(options, option.id, next))}
+              >
+                <Input
+                  value={option.label}
+                  onChange={(e) => onChange(updateOptionLabel(options, option.id, e.target.value))}
+                  placeholder={`${noun} ${index + 1}`}
+                  aria-label={t("qedit.optionLabel", { noun })}
+                />
+              </InlineFormatField>
               {showCapacity && (
                 <Input
                   type="number"
@@ -96,7 +104,7 @@ export function OptionListEditor({
                   className="w-24"
                   value={option.capacity ?? ""}
                   placeholder={t("qedit.limit")}
-                  aria-label={t("qedit.capacityFor", { label: option.label || noun })}
+                  aria-label={t("qedit.capacityFor", { label: plainInline(option.label) || noun })}
                   onChange={(e) =>
                     onChange(
                       updateOptionCapacity(
@@ -113,7 +121,7 @@ export function OptionListEditor({
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label={t("qedit.removeItem", { label: option.label || noun })}
+                aria-label={t("qedit.removeItem", { label: plainInline(option.label) || noun })}
                 onClick={() => onChange(removeOption(options, option.id))}
                 disabled={options.length <= 1}
               >

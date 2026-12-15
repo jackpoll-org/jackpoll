@@ -223,7 +223,9 @@ public class RunService {
     public Survey content(Survey survey, LiveSession run) {
         if (run.snapshot == null) takeSnapshot(survey, run);
         var content = mapper.fromSnapshot(survey, run.snapshot);
-        var usage = responses.optionUsageInSession(survey.id, run.id, null);
+        var limited = content.questions.stream().flatMap(q -> q.options.stream())
+            .filter(o -> o.capacity != null).map(o -> o.id).toList();
+        var usage = responses.optionUsageInSession(survey.id, run.id, null, limited);
         content.questions.forEach(q -> q.options.forEach(o -> o.used = usage.getOrDefault(o.id, 0L).intValue()));
         return content;
     }

@@ -111,6 +111,12 @@ describe("groupAnswers", () => {
     expect(groupAnswers(question, [resp("1", ["b", "a"]), resp("2", ["a", "b"])])).toHaveLength(1);
   });
 
+  it("groups the same choice given before and after a type switch", () => {
+    for (const type of ["multiple-choice", "checkboxes"] as const) {
+      expect(groupAnswers(q({ type }), [resp("1", "a"), resp("2", ["a"])])).toHaveLength(1);
+    }
+  });
+
   it("keeps answers apart that were scored differently", () => {
     const withPoints = (id: string, value: string, autoPoints: number) =>
       ({ id, submittedAt: "x", answers: [{ questionId: "q", value, autoPoints }] }) as SurveyResponseDto;

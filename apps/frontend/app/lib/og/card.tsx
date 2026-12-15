@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { DEFAULT_LOCALE, LOCALES, en, translations, type Locale, type TranslationKey } from "@/app/i18n/translations";
 import { defaultLanguageOf } from "@/app/lib/survey/content-i18n";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import type { Survey, SurveySettings } from "@/app/types/survey";
 import { Ballot, alpha, clamp, isDark, type BallotQuestion } from "./ballot";
 
@@ -83,8 +84,8 @@ export function surveyCard(survey: Survey, label?: TranslationKey, ownerFallback
     ballot:
       choice && ogShowQuestion !== false
         ? {
-            question: choice.title,
-            options: labels.slice(0, MAX_OPTIONS),
+            question: plainInline(choice.title),
+            options: labels.slice(0, MAX_OPTIONS).map(plainInline),
             more: labels.length > MAX_OPTIONS ? text(locale, "og.moreOptions", labels.length - MAX_OPTIONS) : "",
             total: labels.length,
           }

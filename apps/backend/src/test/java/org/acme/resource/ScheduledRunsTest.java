@@ -688,6 +688,37 @@ class ScheduledRunsTest {
 
     @Test
     @TestSecurity(user = OWNER)
+    void quotasCountPicksMadeWhileTheQuestionWasMultipleChoice() {
+        String checkboxes = """
+            {"id":"q-%p","type":"checkboxes","title":"Slot","required":false,
+             "options":[{"id":"a-%p","label":"a"},{"id":"b-%p","label":"b"}]}
+            """;
+        String settings = "{\"allowMultipleResponses\":true}";
+        String id = survey(settings, checkboxes);
+        String p = id.substring(0, 8);
+        String submit = SURVEYS + "/" + id + "/responses";
+        String picks = "{\"answers\":[{\"questionId\":\"q-" + p + "\",\"value\":[\"a-" + p + "\"]}]";
+        given().contentType(ContentType.JSON).body(picks + "}").when().post(submit).then().statusCode(201);
+        String limited = checkboxes.replace("checkboxes", "multiple-choice")
+            .replace("\"label\":\"a\"", "\"label\":\"a\",\"capacity\":1").replace("%p", p);
+        save(id, settings, limited);
+        assertEquals(1, used("a-" + p));
+        save(id, settings, checkboxes.replace("%p", p));
+        save(id, settings, limited);
+
+        run(id, "Later", hoursFromNow(5), hoursFromNow(6));
+        assertEquals(0, used("a-" + p));
+
+        save(id, settings, checkboxes.replace("%p", p));
+        String open = run(id, "Open", hoursFromNow(-1), hoursFromNow(1));
+        String toRun = picks + ",\"runId\":\"" + open + "\"}";
+        given().contentType(ContentType.JSON).body(toRun).when().post(submit).then().statusCode(201);
+        save(id, settings, limited);
+        given().contentType(ContentType.JSON).body(toRun).when().post(submit).then().statusCode(409);
+    }
+
+    @Test
+    @TestSecurity(user = OWNER)
     void lateSessionlessResponsesJoinTheFrozenRunOnTheNextRunChange() {
         String id = survey("{\"allowMultipleResponses\":true}", """
             {"id":"q-%p","type":"multiple-choice","title":"Slot","required":false,

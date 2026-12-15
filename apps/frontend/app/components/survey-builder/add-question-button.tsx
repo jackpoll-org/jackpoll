@@ -16,12 +16,8 @@ import {
   BUILDER_QUESTION_TYPES,
   QUESTION_TYPES,
 } from "@/app/components/question-types/registry";
-import { isQuizGame } from "@/app/lib/live/quiz-game";
-import type { QuestionType } from "@/app/types/survey";
+import { isQuizGame, QUIZ_GAME_TYPES } from "@/app/lib/live/quiz-game";
 import { useTranslation } from "@/app/i18n/context";
-
-// A Quiz game only supports fast, presenter-readable question types.
-const QUIZ_GAME_TYPES = new Set<QuestionType>(["multiple-choice", "slider"]);
 
 export function AddQuestionButton() {
   const { t } = useTranslation();

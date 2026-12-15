@@ -20,7 +20,7 @@ const questions = [
     correctAnswers: ["slow"],
     options: [
       { id: "fast", label: "faster" },
-      { id: "slow", label: "slower" },
+      { id: "slow", label: "**slower**" },
     ],
   },
   { id: "q2", type: "short-answer", title: "Why?", required: false, order: 1 },
@@ -38,7 +38,7 @@ describe("PageSlideResults", () => {
       <PageSlideResults questions={questions} results={results} game revealed={false} resultsHidden={false} />,
     );
     expect(screen.getByText("Light in water travels")).toBeTruthy();
-    expect(screen.getByText("slower")).toBeTruthy();
+    expect(screen.getByText("slower").tagName).toBe("STRONG");
     expect(screen.getByText("live.resultsHiddenUntilReveal")).toBeTruthy();
     expect(screen.queryByText("result q2")).toBeNull();
 

@@ -54,6 +54,11 @@ describe("ChoiceAnswer", () => {
     ]);
   });
 
+  it("shows an answer given while the question was still a single choice", () => {
+    render(<ChoiceAnswer question={question} value="a" />);
+    expect(screen.getByText("Alpha").parentElement?.textContent).toContain("grading.option.hit");
+  });
+
   it("shows a selected option that was removed later as wrong", () => {
     render(<ChoiceAnswer question={question} value={["a", "gone"]} />);
     expect(screen.getByText("grading.option.removed").parentElement?.textContent).toContain(

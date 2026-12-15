@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Circle, CircleDashed, XCircle } from "lucide-react";
+import { InlineText } from "@/app/components/common/inline-text";
 import { useTranslation } from "@/app/i18n/context";
 import { cn } from "@/lib/utils";
 import { isAutoScored } from "@/app/lib/survey/grading";
@@ -48,7 +49,7 @@ export function optionStatus(selected: boolean, correct: boolean | null): Option
 
 export function ChoiceAnswer({ question, value }: { question: Question; value: unknown }) {
   const { t } = useTranslation();
-  const selected = new Set(Array.isArray(value) ? value.map(String) : []);
+  const selected = new Set(Array.isArray(value) ? value.map(String) : typeof value === "string" ? [value] : []);
   const correct = new Set(isAutoScored(question) ? (question.correctAnswers ?? []) : []);
   const scored = correct.size > 0;
   const known = new Set((question.options ?? []).map((o) => o.id));
@@ -67,7 +68,7 @@ export function ChoiceAnswer({ question, value }: { question: Question; value: u
             className={cn("flex items-center gap-2 rounded-md border px-3 py-2 text-sm", STATUS_STYLE[status])}
           >
             <Icon aria-hidden className={cn("size-4 shrink-0", ICON_STYLE[status])} />
-            <span className="min-w-0 flex-1 break-words">{option.label}</span>
+            <span className="min-w-0 flex-1 break-words"><InlineText text={option.label} /></span>
             <span className="text-xs text-muted-foreground">{t(STATUS_LABEL[status])}</span>
           </li>
         );

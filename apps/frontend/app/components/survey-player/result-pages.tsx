@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { InlineText } from "@/app/components/common/inline-text";
 import { buildAllPages, type SurveyPage } from "@/app/lib/survey/pagination";
 import type { AnswerValue } from "@/app/lib/survey/validation";
 import type { AnswerInput, Question, Survey } from "@/app/types/survey";
@@ -19,9 +20,9 @@ export function ResultPages({ survey, pages, answers, renderQuestion }: ResultPa
     <section key={index} className="grid gap-4">
       {(page.title || page.description) && (
         <div>
-          {page.title && <h2 className="text-lg font-semibold">{page.title}</h2>}
+          {page.title && <h2 className="text-lg font-semibold"><InlineText text={page.title} /></h2>}
           {page.description && (
-            <p className="text-sm text-muted-foreground">{page.description}</p>
+            <p className="text-sm text-muted-foreground"><InlineText text={page.description} /></p>
           )}
         </div>
       )}

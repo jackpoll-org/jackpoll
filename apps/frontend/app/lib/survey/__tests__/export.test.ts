@@ -98,7 +98,7 @@ describe("buildResponsesCsv", () => {
     onePerBrowser: false,
     requireCaptcha: false,
     },
-    questions: [question({ id: "q1", title: "Name" })],
+    questions: [question({ id: "q1", title: "*Name*" })],
     createdAt: "2026-06-11T00:00:00Z",
     updatedAt: "2026-06-11T00:00:00Z",
   };
@@ -222,6 +222,24 @@ describe("buildResponsesCsv", () => {
 describe("parseTokenList", () => {
   it("takes one trimmed token per line, skipping blanks and duplicates", () => {
     expect(parseTokenList(" alice \r\n\nbob\nalice\n")).toEqual(["alice", "bob"]);
+  });
+});
+
+describe("formatted labels in the CSV", () => {
+  it("drops markers from labels and keeps a respondent's own asterisks", () => {
+    const survey = {
+      settings: {},
+      questions: [
+        question({ id: "c", type: "checkboxes", title: "C", options: [{ id: "o1", label: "**A**" }, { id: "o2", label: "2 * 3" }] }),
+        question({ id: "t", order: 1, title: "T" }),
+      ],
+    } as unknown as Survey;
+    const response = {
+      id: "r1",
+      submittedAt: "2026-06-11",
+      answers: [{ questionId: "c", value: ["o1", "o2"] }, { questionId: "t", value: "*x*" }],
+    } as SurveyResponseDto;
+    expect(buildResponsesCsv(survey, [response]).split("\n")[1]).toBe("r1,2026-06-11,,A; 2 * 3,*x*");
   });
 });
 

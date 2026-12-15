@@ -20,6 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { InlineText } from "@/app/components/common/inline-text";
 import type { Option } from "@/app/types/survey";
 import type { QuestionPreviewProps } from "../types";
 import { useTranslation } from "@/app/i18n/context";
@@ -116,7 +117,7 @@ function RankRow({
       <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground tabular-nums">
         {rank}
       </span>
-      <span className="flex-1 text-sm">{label}</span>
+      <span className="flex-1 text-sm"><InlineText text={label} /></span>
       {interactive && (
         <button
           type="button"

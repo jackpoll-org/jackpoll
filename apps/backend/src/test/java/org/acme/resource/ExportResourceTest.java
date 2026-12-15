@@ -89,9 +89,9 @@ class ExportResourceTest {
                   "settings": {"isQuiz": true,
                                "gradingScale": [{"label":"1","minScore":2},{"label":"5","minScore":0}]},
                   "questions": [
-                    {"id":"mc-%1$s","type":"multiple-choice","title":"SQL?","required":false,
+                    {"id":"mc-%1$s","type":"multiple-choice","title":"**SQL**?","required":false,
                      "order":0,"points":2,"correctAnswers":["ok-%1$s"],
-                     "options":[{"id":"ok-%1$s","label":"Yes"},{"id":"no-%1$s","label":"No"}]}
+                     "options":[{"id":"ok-%1$s","label":"*Yes*"},{"id":"no-%1$s","label":"No"}]}
                   ]
                 }
                 """.formatted(p))
@@ -115,6 +115,9 @@ class ExportResourceTest {
             org.junit.jupiter.api.Assertions.assertEquals("Score", head.getCell(3).getStringCellValue());
             org.junit.jupiter.api.Assertions.assertEquals("Max score", head.getCell(4).getStringCellValue());
             org.junit.jupiter.api.Assertions.assertEquals("Grade", head.getCell(5).getStringCellValue());
+            org.junit.jupiter.api.Assertions.assertEquals("SQL?", head.getCell(6).getStringCellValue());
+            org.junit.jupiter.api.Assertions.assertEquals("Yes", row.getCell(6).getStringCellValue());
+            org.junit.jupiter.api.Assertions.assertNotNull(wb.getSheet(org.apache.poi.ss.util.WorkbookUtil.createSafeSheetName("Q1 SQL?")));
             org.junit.jupiter.api.Assertions.assertEquals(2.0, row.getCell(3).getNumericCellValue());
             org.junit.jupiter.api.Assertions.assertEquals(2.0, row.getCell(4).getNumericCellValue());
             org.junit.jupiter.api.Assertions.assertEquals("1", row.getCell(5).getStringCellValue());

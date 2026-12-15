@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Slider } from "@/app/components/ui/slider";
 import { sliderConfig } from "../editors/slider-editor";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import type { QuestionPreviewProps } from "../types";
 
 /** Preview / answer renderer for slider questions (numeric range). */
@@ -37,7 +38,7 @@ export function SliderPreview({
         value={[current]}
         disabled={disabled ?? !interactive}
         onValueChange={interactive ? (v) => onChange(v[0]) : undefined}
-        aria-label={question.title || "Slider"}
+        aria-label={plainInline(question.title) || "Slider"}
       />
       <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
         <span>{cfg.min}</span>

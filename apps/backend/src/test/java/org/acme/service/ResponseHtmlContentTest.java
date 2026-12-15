@@ -80,6 +80,79 @@ class ResponseHtmlContentTest {
     }
 
     @Test
+    void questionTitlesPrintWithoutFormattingMarkers() {
+        var html = render(List.of(
+            question("a", QuestionType.SHORT_ANSWER, "Is **this** ~~not~~ *snake_case*, **{{x}}**?", null, null)), List.of());
+        assertTrue(html.contains("<div class=\"qt\">Is this not snake_case, ?</div>"), html);
+    }
+
+    @Test
+    void pageHeadingsPrintWithoutFormattingMarkers() {
+        var html = render(List.of(question("a", QuestionType.SHORT_ANSWER, "A", null, "s")),
+            List.of(section("s", "**Your** team", "Read *closely*, 2 * 3", 0)));
+        assertTrue(html.contains("<h2>Your team</h2><p class=\"pd\">Read closely, 2 * 3</p>"), html);
+    }
+
+    @Test
+    void optionLabelsPrintWithoutMarkersButARespondentsTextStaysLiteral() {
+        var survey = new Survey();
+        survey.title = "Survey";
+        survey.settings = new SurveySettings();
+        survey.sections = List.of();
+        var grid = question("grid", QuestionType.MULTIPLE_CHOICE_GRID, "G", null, null);
+        grid.options = new ArrayList<>();
+        for (var label : List.of("**Row**", "*Column*")) {
+            var option = new org.acme.entity.QuestionOption();
+            option.id = label;
+            option.label = label;
+            grid.options.add(option);
+        }
+        survey.questions = new ArrayList<>(List.of(grid, question("text", QuestionType.SHORT_ANSWER, "T", null, null)));
+        var response = new SurveyResponse();
+        response.answers = new ArrayList<>();
+        java.util.Map.of("grid", java.util.Map.of("**Row**", "*Column*"), "text", "*x*").forEach((id, value) -> {
+            var answer = new org.acme.entity.ResponseAnswer();
+            answer.questionId = id;
+            answer.value = value;
+            response.answers.add(answer);
+        });
+        var html = new ResponseService().buildResponseHtml(survey, response);
+        assertTrue(html.contains("<div class=\"qa\">Row: Column</div>"), html);
+        assertTrue(html.contains("<div class=\"qa\">*x*</div>"), html);
+    }
+
+    @Test
+    void choiceAnswersFromBeforeATypeSwitchPrintTheirLabels() {
+        var survey = new Survey();
+        survey.title = "Survey";
+        survey.settings = new SurveySettings();
+        survey.sections = List.of();
+        survey.questions = new ArrayList<>();
+        var response = new SurveyResponse();
+        response.answers = new ArrayList<>();
+        var values = java.util.Map.<QuestionType, Object>of(
+            QuestionType.CHECKBOXES, "x", QuestionType.DROPDOWN, List.of("x"), QuestionType.MULTIPLE_CHOICE, List.of("x", "y"));
+        values.forEach((type, value) -> {
+            var q = question(type.name(), type, "Q", null, null);
+            q.options = new ArrayList<>();
+            for (var id : List.of("x", "y")) {
+                var option = new org.acme.entity.QuestionOption();
+                option.id = id;
+                option.label = "Label " + id;
+                q.options.add(option);
+            }
+            survey.questions.add(q);
+            var answer = new org.acme.entity.ResponseAnswer();
+            answer.questionId = q.id;
+            answer.value = value;
+            response.answers.add(answer);
+        });
+        var html = new ResponseService().buildResponseHtml(survey, response);
+        assertEquals(2, count(html, "<div class=\"qa\">Label x</div>"), html);
+        assertEquals(1, count(html, "<div class=\"qa\">Label x, Label y</div>"), html);
+    }
+
+    @Test
     void aContentBlockWithOnlyATitleHasNoEmptyBody() {
         var html = render(List.of(question("info", QuestionType.CONTENT, "Just a title", null, null)), List.of());
         assertTrue(html.contains("Just a title"), html);

@@ -17,11 +17,13 @@ import {
   sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { Card, CardContent } from "@/app/components/ui/card";
+import { InlineFormatField } from "@/app/components/common/inline-format-field";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { newId } from "@/app/components/question-types/helpers";
 import { useBuilder } from "./builder-context";
 import { CollabTextInput } from "./collab-text-input";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import { useTranslation } from "@/app/i18n/context";
 import { PageChip } from "./page-chip";
 import { PagePoolSettings } from "./page-pool-settings";
@@ -56,7 +58,7 @@ export function PageTabs() {
     ...sections.map((s) => ({ id: s.id, sortId: s.id, title: s.title })),
   ].map((page, i) => ({
     ...page,
-    label: page.title?.trim() || t("builder.page.numbered", { n: String(i + 1) }),
+    label: plainInline(page.title?.trim()) || t("builder.page.numbered", { n: String(i + 1) }),
   }));
 
   function addPage() {
@@ -180,33 +182,53 @@ export function PageTabs() {
             </div>
             {activeSection ? (
               <>
-                <CollabTextInput
-                  sectionId={activeSection.id}
-                  field="title"
+                <InlineFormatField
                   value={activeSection.title ?? ""}
                   onChange={(v) => updateSection(activeSection.id, { title: v })}
-                  placeholder={t("builder.page.titlePlaceholder")}
-                />
-                <CollabTextInput
-                  sectionId={activeSection.id}
-                  field="description"
+                >
+                  <CollabTextInput
+                    sectionId={activeSection.id}
+                    field="title"
+                    value={activeSection.title ?? ""}
+                    onChange={(v) => updateSection(activeSection.id, { title: v })}
+                    placeholder={t("builder.page.titlePlaceholder")}
+                  />
+                </InlineFormatField>
+                <InlineFormatField
                   value={activeSection.description ?? ""}
                   onChange={(v) => updateSection(activeSection.id, { description: v })}
-                  placeholder={t("builder.page.descPlaceholder")}
-                />
+                >
+                  <CollabTextInput
+                    sectionId={activeSection.id}
+                    field="description"
+                    value={activeSection.description ?? ""}
+                    onChange={(v) => updateSection(activeSection.id, { description: v })}
+                    placeholder={t("builder.page.descPlaceholder")}
+                  />
+                </InlineFormatField>
               </>
             ) : (
               <>
-                <Input
+                <InlineFormatField
                   value={survey.settings.firstPageTitle ?? ""}
-                  onChange={(e) => updateSettings({ firstPageTitle: e.target.value })}
-                  placeholder={t("builder.page.titlePlaceholder")}
-                />
-                <Input
+                  onChange={(v) => updateSettings({ firstPageTitle: v })}
+                >
+                  <Input
+                    value={survey.settings.firstPageTitle ?? ""}
+                    onChange={(e) => updateSettings({ firstPageTitle: e.target.value })}
+                    placeholder={t("builder.page.titlePlaceholder")}
+                  />
+                </InlineFormatField>
+                <InlineFormatField
                   value={survey.settings.firstPageDescription ?? ""}
-                  onChange={(e) => updateSettings({ firstPageDescription: e.target.value })}
-                  placeholder={t("builder.page.descPlaceholder")}
-                />
+                  onChange={(v) => updateSettings({ firstPageDescription: v })}
+                >
+                  <Input
+                    value={survey.settings.firstPageDescription ?? ""}
+                    onChange={(e) => updateSettings({ firstPageDescription: e.target.value })}
+                    placeholder={t("builder.page.descPlaceholder")}
+                  />
+                </InlineFormatField>
               </>
             )}
             <PagePoolSettings sectionId={activePage.id} />

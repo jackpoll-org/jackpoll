@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/app/components/ui/select";
+import { InlineText } from "@/app/components/common/inline-text";
 import type { Option } from "@/app/types/survey";
 import type { QuestionPreviewProps } from "../types";
 import { useTranslation } from "@/app/i18n/context";
@@ -51,8 +52,10 @@ export function ChoicePreview({
         <SelectContent>
           {options.map((o) => (
             <SelectItem key={o.id} value={o.id} disabled={fullIds.has(o.id)}>
-              {o.label}
-              {fullIds.has(o.id) && t("qprev.choice.fullSuffix")}
+              <span>
+                <InlineText text={o.label} />
+                {fullIds.has(o.id) && t("qprev.choice.fullSuffix")}
+              </span>
             </SelectItem>
           ))}
         </SelectContent>
@@ -79,7 +82,9 @@ export function ChoicePreview({
               }
             />
             <Label htmlFor={`${question.id}-${o.id}`} className="font-normal">
-              {o.label}
+              <span>
+                <InlineText text={o.label} />
+              </span>
             </Label>
           </div>
         ))}
@@ -110,8 +115,10 @@ export function ChoicePreview({
               htmlFor={`${question.id}-${o.id}`}
               className={full ? "font-normal text-muted-foreground" : "font-normal"}
             >
-              {o.label}
-              {full && t("qprev.choice.fullSuffix")}
+              <span>
+                <InlineText text={o.label} />
+                {full && t("qprev.choice.fullSuffix")}
+              </span>
             </Label>
           </div>
         );

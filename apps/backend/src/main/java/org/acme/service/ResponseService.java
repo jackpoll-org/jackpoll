@@ -229,6 +229,7 @@ public class ResponseService {
         }
 
         // Server-side answer validation (#55), e.g. slider range.
+        req = fitAnswers(content, req);
         validateAnswers(content, req);
         var drawn = drawnQuestions(content, req);
         var notDrawn = notDrawn(content, drawn);
@@ -329,9 +330,7 @@ public class ResponseService {
 
         // Per-option quotas (issue #38) — atomic, race-safe; rejects if full.
         // Preview submissions must not consume quota.
-        if (!response.preview) {
-            reserveQuotasOrThrow(survey, response);
-        }
+        reserveQuotasOrThrow(survey, response, selectedCapped(cappedOptions(survey), response.answers));
 
         // Edit-after-submission token (issue #40), only when the survey allows it.
         if (survey.settings != null && survey.settings.allowEditResponses && !survey.settings.liveMode) {
@@ -588,12 +587,14 @@ public class ResponseService {
     /** Replace a response's answers in place (no new row → no double-counting). */
     @Transactional
     public ResponseDto updateForEdit(String editToken, SubmitResponseRequest req) {
+        responseRepository.lock("editToken", editToken);
         var response = findEditableOrThrow(editToken);
         var survey = surveyRepository.findByIdOptional(response.surveyId)
             .orElseThrow(() -> new ResourceNotFoundException("Survey not found"));
         var content = runService.contentBySession(survey).apply(response.sessionId);
 
         // Server-side answer validation (#55), e.g. slider range.
+        req = fitAnswers(content, req);
         validateAnswers(content, req);
         if (response.drawnQuestionIds == null) {
             var drawn = drawnQuestions(content, req);
@@ -602,8 +603,8 @@ public class ResponseService {
         var notDrawn = notDrawn(content,
             response.drawnQuestionIds == null ? null : new HashSet<>(response.drawnQuestionIds));
 
-        // Release the quota the previous answers held before re-counting (#38).
-        releaseQuotas(survey, cappedOptionIds(survey), response);
+        var capped = cappedOptions(survey);
+        var heldBefore = selectedCapped(capped, response.answers);
 
         // Grades stay on answers the respondent left unchanged (public #6).
         var previous = new java.util.HashMap<String, ResponseAnswer>();
@@ -620,7 +621,7 @@ public class ResponseService {
                 answer.questionId = a.questionId();
                 answer.value = a.value();
                 var old = previous.get(a.questionId());
-                if (old != null && java.util.Objects.equals(old.value, a.value())) {
+                if (old != null && ChoiceAnswers.same(old.value, a.value())) {
                     answer.awardedPoints = old.awardedPoints;
                     answer.gradedMax = old.gradedMax;
                     answer.gradedAt = old.gradedAt;
@@ -637,8 +638,10 @@ public class ResponseService {
             applyManualGrades(content, response);
         }
 
-        // Re-reserve for the new selection; a now-full option rolls the tx back.
-        reserveQuotasOrThrow(survey, response);
+        // Kept picks keep their seat even when the option is full by now (#38).
+        var held = selectedCapped(capped, response.answers);
+        releaseQuotas(response, without(heldBefore, held));
+        reserveQuotasOrThrow(survey, response, without(held, heldBefore));
 
         response.editedAt = Instant.now();
         return toDto(response, content, resultsReleased(survey), true);
@@ -1022,13 +1025,13 @@ public class ResponseService {
     @Transactional
     public void deleteResponse(String ownerId, String surveyId, String responseId) {
         surveyService.requireOwner(ownerId, surveyId);
-        var response = responseRepository.findByIdOptional(responseId)
+        var response = responseRepository.lock("id", responseId)
             .filter(r -> r.surveyId.equals(surveyId))
             .orElseThrow(() -> new ResourceNotFoundException("Response not found: " + responseId));
         // Free any quota the deleted response held (#38).
         var survey = surveyRepository.findByIdOptional(surveyId).orElse(null);
         if (survey != null) {
-            releaseQuotas(survey, cappedOptionIds(survey), response);
+            releaseQuotas(response, selectedCapped(cappedOptions(survey), response.answers));
         }
         responseRepository.delete(response);
     }
@@ -1101,9 +1104,9 @@ public class ResponseService {
                 r.answers.forEach(a -> a.feedback = null);
             }
         } else {
-            var capped = cappedOptionIds(survey);
+            var capped = cappedOptions(survey);
             for (var r : expired) {
-                releaseQuotas(survey, capped, r);
+                releaseQuotas(r, selectedCapped(capped, r.answers));
                 responseRepository.delete(r);
             }
         }
@@ -1219,20 +1222,10 @@ public class ResponseService {
         switch (q.type) {
             // Only known option ids are counted: anything else is free text, e.g.
             // from before the question's type was changed, and must not leak out.
-            case MULTIPLE_CHOICE, DROPDOWN -> {
+            case MULTIPLE_CHOICE, DROPDOWN, CHECKBOXES -> {
                 optionCounts = zeroedOptionCounts(q);
                 for (var v : values) {
-                    if (v instanceof String s) optionCounts.computeIfPresent(s, (key, count) -> count + 1);
-                }
-            }
-            case CHECKBOXES -> {
-                optionCounts = zeroedOptionCounts(q);
-                for (var v : values) {
-                    if (v instanceof List<?> list) {
-                        for (var item : list) {
-                            if (item instanceof String s) optionCounts.computeIfPresent(s, (key, count) -> count + 1);
-                        }
-                    }
+                    for (var id : ChoiceAnswers.optionIds(v)) optionCounts.computeIfPresent(id, (key, count) -> count + 1);
                 }
             }
             case RANKING -> {
@@ -1553,6 +1546,16 @@ public class ResponseService {
             .anyMatch(o -> o.kind == org.acme.entity.OptionKind.OPTION && id.equals(o.id));
     }
 
+    private static SubmitResponseRequest fitAnswers(Survey survey, SubmitResponseRequest req) {
+        if (req.answers() == null) return req;
+        var byId = new HashMap<String, Question>();
+        for (var q : survey.questions) byId.put(q.id, q);
+        return req.withAnswers(req.answers().stream()
+            .map(a -> a != null && byId.containsKey(a.questionId())
+                ? a.withValue(ChoiceAnswers.fit(byId.get(a.questionId()), a.value())) : a)
+            .toList());
+    }
+
     static final int MAX_SUBMISSION_BYTES = 1_048_576;
 
     /** Rejects answers that are oversized one by one or together once serialized. */
@@ -1605,7 +1608,10 @@ public class ResponseService {
     }
 
     private static boolean countsPublicly(Question q, Object value) {
-        return q.type == QuestionType.CHECKBOXES ? isTextList(value) : answerError(q, value) == null;
+        if (!q.type.isChoice()) return answerError(q, value) == null;
+        if (q.type == QuestionType.CHECKBOXES && isTextList(value)) return true;
+        var picks = ChoiceAnswers.optionIds(value);
+        return !picks.isEmpty() && picks.stream().allMatch(pick -> isOptionOf(q, pick));
     }
 
     private static String answerError(Question q, Object value) {
@@ -1671,59 +1677,61 @@ public class ResponseService {
 
     // ── Per-option quotas (issue #38) ─────────────────────────────
 
-    /** Ids of single-select options that carry a capacity, for this survey. */
-    private Set<String> cappedOptionIds(Survey survey) {
-        return optionCapacities(survey).keySet();
-    }
-
-    private static Map<String, Integer> optionCapacities(Survey survey) {
-        var capacities = new HashMap<String, Integer>();
+    /** Single-select options that carry a capacity, by id. */
+    private static Map<String, QuestionOption> cappedOptions(Survey survey) {
+        var capped = new HashMap<String, QuestionOption>();
         for (var q : survey.questions) {
             if (q.type != QuestionType.MULTIPLE_CHOICE && q.type != QuestionType.DROPDOWN) {
                 continue;
             }
             for (var o : q.options) {
-                if (o.kind == OptionKind.OPTION && o.capacity != null) capacities.put(o.id, o.capacity);
+                if (o.kind == OptionKind.OPTION && o.capacity != null) capped.put(o.id, o);
             }
         }
-        return capacities;
+        return capped;
     }
 
     private boolean countsQuotaPerRun(SurveyResponse response) {
         return runService.isScheduledRun(response.sessionId);
     }
 
-    private void releaseQuotas(Survey survey, Set<String> capped, SurveyResponse response) {
-        if (countsQuotaPerRun(response)) return;
-        for (var optId : selectedCapped(capped, response.answers)) {
-            optionRepository.release(optId);
-        }
+    private void releaseQuotas(SurveyResponse response, Set<String> optionIds) {
+        if (response.preview || optionIds.isEmpty() || countsQuotaPerRun(response)) return;
+        optionIds.forEach(optionRepository::release);
     }
 
-    /** The capped option ids actually selected across the given answers. */
-    private List<String> selectedCapped(Set<String> capped, List<ResponseAnswer> answers) {
-        if (capped.isEmpty()) return List.of();
-        var selected = new ArrayList<String>();
+    /** The capped options picked in answers to their own question. */
+    private static Set<String> selectedCapped(Map<String, QuestionOption> capped, List<ResponseAnswer> answers) {
+        var selected = new java.util.TreeSet<String>();
+        if (capped.isEmpty()) return selected;
         for (var a : answers) {
-            if (a.value instanceof String s && capped.contains(s)) selected.add(s);
+            for (var optId : ChoiceAnswers.optionIds(a.value)) {
+                var option = capped.get(optId);
+                if (option != null && option.question.id.equals(a.questionId)) selected.add(optId);
+            }
         }
         return selected;
     }
 
-    /** Reserve a slot for each capped selection; throws if any option is full. */
-    private void reserveQuotasOrThrow(Survey survey, SurveyResponse response) {
-        var capacities = optionCapacities(survey);
-        var selected = selectedCapped(capacities.keySet(), response.answers);
-        if (selected.isEmpty()) return;
+    private static Set<String> without(Set<String> ids, Set<String> removed) {
+        return ids.stream().filter(id -> !removed.contains(id))
+            .collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+    }
+
+    /** Reserve a slot for each given option; throws if any option is full. */
+    private void reserveQuotasOrThrow(Survey survey, SurveyResponse response, Set<String> optionIds) {
+        if (response.preview || optionIds.isEmpty()) return;
         if (countsQuotaPerRun(response)) {
             responseRepository.lockOrThrottle(survey.id + "|" + response.sessionId + "|quota");
-            var usage = responseRepository.optionUsageInSession(survey.id, response.sessionId, response.id);
-            for (var optId : selected) {
-                if (usage.merge(optId, 1L, Long::sum) > capacities.get(optId)) throw quotaExceeded();
+            var usage = responseRepository.optionUsageInSession(
+                survey.id, response.sessionId, response.id, optionIds);
+            var capped = cappedOptions(survey);
+            for (var optId : optionIds) {
+                if (usage.getOrDefault(optId, 0L) >= capped.get(optId).capacity) throw quotaExceeded();
             }
             return;
         }
-        for (var optId : selected) {
+        for (var optId : optionIds) {
             if (!optionRepository.tryReserve(optId)) throw quotaExceeded();
         }
     }
@@ -1787,12 +1795,12 @@ public class ResponseService {
             sb.append("</p>");
         }
         for (var page : SurveyPages.pages(survey)) {
-            if (PlainText.hasText(page.title())) sb.append("<h2>").append(esc(page.title())).append("</h2>");
+            if (PlainText.hasText(page.title())) sb.append("<h2>").append(esc(InlineFormat.strip(page.title()))).append("</h2>");
             if (PlainText.hasText(page.description())) {
-                sb.append("<p class=\"pd\">").append(esc(page.description())).append("</p>");
+                sb.append("<p class=\"pd\">").append(esc(InlineFormat.strip(page.description()))).append("</p>");
             }
             for (var q : page.questions()) {
-                var title = PlainText.withoutPiping(q.title);
+                var title = PlainText.withoutPiping(InlineFormat.strip(q.title));
                 var body = q.type.isAnswerable() ? renderAnswer(q, byId.get(q.id))
                     : PlainText.fromMarkdown(PlainText.withoutPiping(q.description));
                 if (!q.type.isAnswerable() && !PlainText.hasText(title) && !PlainText.hasText(body)) continue;
@@ -1810,21 +1818,13 @@ public class ResponseService {
     private String renderAnswer(Question q, Object value) {
         if (value == null) return "—";
         var labels = new HashMap<String, String>();
-        for (var o : q.options) labels.put(o.id, o.label);
+        for (var o : q.options) labels.put(o.id, InlineFormat.strip(o.label));
         switch (q.type) {
-            case MULTIPLE_CHOICE, DROPDOWN -> {
-                return value instanceof String s ? labels.getOrDefault(s, s) : value.toString();
-            }
-            case CHECKBOXES, RANKING -> {
-                if (value instanceof List<?> list) {
-                    var parts = new ArrayList<String>();
-                    for (var item : list) {
-                        var id = item == null ? "" : item.toString();
-                        parts.add(labels.getOrDefault(id, id));
-                    }
-                    return String.join(", ", parts);
-                }
-                return value.toString();
+            case MULTIPLE_CHOICE, DROPDOWN, CHECKBOXES, RANKING -> {
+                if (!(value instanceof String || value instanceof List<?>)) return value.toString();
+                return ChoiceAnswers.optionIds(value).stream()
+                    .map(id -> labels.getOrDefault(id, id))
+                    .collect(Collectors.joining(", "));
             }
             case MULTIPLE_CHOICE_GRID, CHECKBOX_GRID, RATING_GRID -> {
                 if (value instanceof Map<?, ?> map) {

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useTheme } from "next-themes";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { useTranslation } from "@/app/i18n/context";
 import { combineWordclouds } from "@/app/lib/results/combined-wordcloud";
@@ -38,7 +39,7 @@ export function CombinedWordcloudCard({ questions, results, live }: CombinedWord
               {legend.map((entry) => (
                 <li key={entry.questionId} className="flex items-center gap-2">
                   <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ backgroundColor: entry.color }} />
-                  {entry.title || t("player.untitledQuestion")}
+                  <span><InlineText text={entry.title} fallback={t("player.untitledQuestion")} /></span>
                 </li>
               ))}
             </ul>

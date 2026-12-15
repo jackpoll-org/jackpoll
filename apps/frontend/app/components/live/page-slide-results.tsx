@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineText } from "@/app/components/common/inline-text";
 import { QuestionResultCard } from "@/app/components/survey-results/question-result-card";
 import { isAnswerable } from "@/app/lib/survey/content-block";
 import { scoresOrder } from "@/app/lib/survey/grading";
@@ -40,7 +41,7 @@ export function PageSlideResults({
         if (!isAnswerable(question.type)) {
           return (
             <section key={question.id} className="grid gap-3">
-              {question.title && <h2 className="text-xl font-semibold">{question.title}</h2>}
+              {question.title && <h2 className="text-xl font-semibold"><InlineText text={question.title} /></h2>}
               <InfoSlide slide={question} />
             </section>
           );
@@ -52,7 +53,9 @@ export function PageSlideResults({
         }
         return (
           <section key={question.id} className="grid gap-3">
-            <h2 className="text-xl font-semibold">{question.title || t("player.untitledQuestion")}</h2>
+            <h2 className="text-xl font-semibold">
+              <InlineText text={question.title} fallback={t("player.untitledQuestion")} />
+            </h2>
             {game && hasTiles(question) ? (
               <GameAnswerTiles question={question} result={result} reveal={revealed} />
             ) : game && !revealed ? (

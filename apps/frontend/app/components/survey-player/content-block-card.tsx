@@ -1,3 +1,4 @@
+import { InlineText } from "@/app/components/common/inline-text";
 import { getQuestionTypeDefinition } from "@/app/components/question-types/registry";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { questionIds } from "@/app/lib/survey/a11y";
@@ -13,21 +14,18 @@ interface ContentBlockCardProps {
 
 export function ContentBlockCard({ question, answers, questions }: ContentBlockCardProps) {
   const { Preview } = getQuestionTypeDefinition("content");
-  const resolved = {
-    ...question,
-    title: resolvePiping(question.title, answers, questions),
-    description: resolvePiping(question.description, answers, questions),
-  };
-  const heading = resolved.title.trim();
+  const resolve = (text: string | undefined) => resolvePiping(text, answers, questions);
   return (
     <Card id={questionIds(question.id).group}>
-      {heading && (
+      {resolve(question.title).trim() && (
         <CardHeader>
-          <CardTitle className="text-base font-semibold">{heading}</CardTitle>
+          <CardTitle className="text-base font-semibold">
+            <InlineText text={question.title} resolve={resolve} />
+          </CardTitle>
         </CardHeader>
       )}
       <CardContent>
-        <Preview question={resolved} />
+        <Preview question={{ ...question, description: resolve(question.description) }} />
       </CardContent>
     </Card>
   );

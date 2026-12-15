@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ClipboardCheck, Eye, FileDown, ListChecks, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { downloadResponsePdfApi } from "@/app/lib/survey/api";
+import { AnswerText } from "@/app/components/common/answer-text";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { Label } from "@/app/components/ui/label";
@@ -321,10 +323,10 @@ export function ResponsesPanel({
                 return (
                   <div key={q.id} className="grid gap-0.5">
                     <span className="text-sm font-medium">
-                      {q.title || t("results.untitledQuestion")}
+                      <InlineText text={q.title} fallback={t("results.untitledQuestion")} />
                     </span>
                     <span className="text-sm break-words whitespace-pre-wrap text-muted-foreground">
-                      {answer ? formatAnswer(q, answer.value) || "—" : "—"}
+                      {answer && formatAnswer(q, answer.value) ? <AnswerText question={q} value={answer.value} /> : "—"}
                     </span>
                   </div>
                 );

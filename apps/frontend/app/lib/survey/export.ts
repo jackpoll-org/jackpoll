@@ -10,10 +10,10 @@ import type {
 } from "@/app/types/survey";
 import { saveTextFile } from "@/app/lib/native/file-share";
 import { isAnswerable } from "@/app/lib/survey/content-block";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import { questionsInPageOrder } from "@/app/lib/survey/pagination";
 
-/** Build a label lookup (option/row/column id → label) for a question. */
-export function labelMap(question: Question | undefined): Record<string, string> {
+export function rawLabels(question: Question | undefined): Record<string, string> {
   const map: Record<string, string> = Object.create(null);
   const add = (list: Option[] | null | undefined) => {
     for (const o of list ?? []) map[o.id] = o.label;
@@ -24,34 +24,55 @@ export function labelMap(question: Question | undefined): Record<string, string>
   return map;
 }
 
-/** Human-readable rendering of a single answer value for export/detail views. */
-export function formatAnswer(question: Question, value: unknown): string {
-  if (value == null) return "";
-  const labels = labelMap(question);
-  const label = (id: string) => labels[id] ?? id;
+/** Build a label lookup (option/row/column id → plain label) for a question. */
+export function labelMap(question: Question | undefined): Record<string, string> {
+  const map = rawLabels(question);
+  for (const id in map) map[id] = plainInline(map[id]);
+  return map;
+}
 
-  if (typeof value === "string") {
-    // could be an option id (choice) or free text
-    return labels[value] ?? value;
-  }
+export interface AnswerPart {
+  text: string;
+  isLabel?: boolean;
+}
+
+function joinParts(groups: AnswerPart[][], separator: string): AnswerPart[] {
+  return groups.flatMap((group, i) => (i === 0 ? group : [{ text: separator }, ...group]));
+}
+
+/** An answer as option labels, which may carry formatting, and literal text, which never does. */
+export function answerParts(question: Question, value: unknown): AnswerPart[] {
+  if (value == null) return [];
+  const labels = rawLabels(question);
+  const part = (id: string): AnswerPart => (labels[id] == null ? { text: id } : { text: labels[id], isLabel: true });
+
+  // could be an option id (choice) or free text
+  if (typeof value === "string") return [part(value)];
   if (Array.isArray(value)) {
-    if (value.length === 0) return "";
-    if (typeof value[0] === "string") {
-      return (value as string[]).map(label).join("; ");
-    }
+    if (value.length === 0) return [];
+    if (typeof value[0] === "string") return joinParts((value as string[]).map((id) => [part(id)]), "; ");
     // uploaded files
-    return (value as UploadedFile[]).map((f) => f.filename ?? f.url).join("; ");
+    return [{ text: (value as UploadedFile[]).map((f) => f.filename ?? f.url).join("; ") }];
   }
   if (typeof value === "object") {
     // grid: { rowId: colId | colId[] }
-    return Object.entries(value as Record<string, string | string[]>)
-      .map(([rowId, cols]) => {
-        const cells = Array.isArray(cols) ? cols.map(label).join("/") : label(cols);
-        return `${label(rowId)}: ${cells}`;
-      })
-      .join(" | ");
+    return joinParts(
+      Object.entries(value as Record<string, string | string[]>).map(([rowId, cols]) => [
+        part(rowId),
+        { text: ": " },
+        ...(Array.isArray(cols) ? joinParts(cols.map((col) => [part(col)]), "/") : [part(cols)]),
+      ]),
+      " | ",
+    );
   }
-  return String(value);
+  return [{ text: String(value) }];
+}
+
+/** Human-readable plain-text rendering of a single answer value for export/detail views. */
+export function formatAnswer(question: Question, value: unknown): string {
+  return answerParts(question, value)
+    .map(({ text, isLabel }) => (isLabel ? plainInline(text) : text))
+    .join("");
 }
 
 function csvCell(raw: string): string {
@@ -86,7 +107,7 @@ export function buildResponsesCsv(
     ...(withToken ? ["Token"] : []),
     ...(withScore ? ["Score", "Max score"] : []),
     ...(withGrade ? ["Grade"] : []),
-    ...questions.map((q) => q.title || "Untitled question"),
+    ...questions.map((q) => plainInline(q.title) || "Untitled question"),
   ];
 
   const rows = responses.map((response) => {

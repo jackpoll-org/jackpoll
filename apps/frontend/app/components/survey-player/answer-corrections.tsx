@@ -1,9 +1,10 @@
 "use client";
 
 import { CheckCircle2, XCircle } from "lucide-react";
+import { AnswerText } from "@/app/components/common/answer-text";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { useTranslation } from "@/app/i18n/context";
-import { formatAnswer } from "@/app/lib/survey/export";
 import { hasAnswer } from "@/app/lib/survey/grading";
 import { buildPages } from "@/app/lib/survey/pagination";
 import type { AnswerValue } from "@/app/lib/survey/validation";
@@ -36,7 +37,9 @@ export function AnswerCorrections({
           return (
             <div key={c.questionId} data-testid={`correction-${c.questionId}`} className="grid gap-1 rounded-lg border p-3 text-sm">
               <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 font-medium">{question.title || t("results.untitledQuestion")}</p>
+                <p className="min-w-0 font-medium">
+                  <InlineText text={question.title} fallback={t("results.untitledQuestion")} />
+                </p>
                 <span className="shrink-0 text-muted-foreground tabular-nums">
                   {c.points} / {c.maxPoints}
                 </span>
@@ -45,12 +48,12 @@ export function AnswerCorrections({
                 <Icon className="size-4 shrink-0" />
                 <span className="sr-only">{t(c.correct ? "player.correct" : "player.incorrect")}</span>
                 <span className="break-words">
-                  {hasAnswer(c.answer) ? formatAnswer(question, c.answer) : t("grading.noAnswer")}
+                  {hasAnswer(c.answer) ? <AnswerText question={question} value={c.answer} /> : t("grading.noAnswer")}
                 </span>
               </p>
               {!c.correct && (
                 <p className="break-words text-muted-foreground">
-                  {t("player.correctAnswer")}: {formatAnswer(question, c.correctAnswers)}
+                  {t("player.correctAnswer")}: <AnswerText question={question} value={c.correctAnswers} />
                 </p>
               )}
             </div>

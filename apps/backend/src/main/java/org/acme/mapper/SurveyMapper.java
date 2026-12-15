@@ -264,7 +264,7 @@ public class SurveyMapper {
                     q = existingQuestions.get(qd.id());
                     var storedType = q.type;
                     updateQuestionFromDto(q, qd, order++);
-                    if (q.type != storedType) q.typeChangedAt = java.time.Instant.now();
+                    if (q.type != storedType && !(q.type.isChoice() && storedType.isChoice())) q.typeChangedAt = java.time.Instant.now();
                 } else {
                     q = new Question();
                     q.id = qd.id() != null ? qd.id() : UUID.randomUUID().toString();

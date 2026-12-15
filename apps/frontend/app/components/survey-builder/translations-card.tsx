@@ -27,6 +27,7 @@ import {
   defaultLanguageOf,
   getTranslation,
 } from "@/app/lib/survey/content-i18n";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import { questionsInPageOrder } from "@/app/lib/survey/pagination";
 import type { Survey } from "@/app/types/survey";
 
@@ -62,7 +63,7 @@ function collectFields(survey: Survey, t: TranslateFn): Field[] {
   );
 
   for (const s of survey.sections ?? []) {
-    push(fieldKeys.sectionTitle(s.id), s.title, t("builder.i18n.field.page", { title: s.title ?? "" }));
+    push(fieldKeys.sectionTitle(s.id), s.title, t("builder.i18n.field.page", { title: plainInline(s.title) }));
     push(fieldKeys.sectionDescription(s.id), s.description, t("builder.i18n.field.pageDescription"), true);
   }
 
@@ -73,13 +74,13 @@ function collectFields(survey: Survey, t: TranslateFn): Field[] {
       q.title,
       t("builder.i18n.field.question", {
         n,
-        title: q.title || t("builder.i18n.field.questionUntitled"),
+        title: plainInline(q.title) || t("builder.i18n.field.questionUntitled"),
       }),
     );
     push(fieldKeys.questionDescription(q.id), q.description, t("builder.i18n.field.questionDescription", { n }), true);
-    for (const o of q.options ?? []) push(fieldKeys.optionLabel(o.id), o.label, t("builder.i18n.field.option", { n, label: o.label }));
-    for (const o of q.rows ?? []) push(fieldKeys.optionLabel(o.id), o.label, t("builder.i18n.field.row", { n, label: o.label }));
-    for (const o of q.columns ?? []) push(fieldKeys.optionLabel(o.id), o.label, t("builder.i18n.field.column", { n, label: o.label }));
+    for (const o of q.options ?? []) push(fieldKeys.optionLabel(o.id), o.label, t("builder.i18n.field.option", { n, label: plainInline(o.label) }));
+    for (const o of q.rows ?? []) push(fieldKeys.optionLabel(o.id), o.label, t("builder.i18n.field.row", { n, label: plainInline(o.label) }));
+    for (const o of q.columns ?? []) push(fieldKeys.optionLabel(o.id), o.label, t("builder.i18n.field.column", { n, label: plainInline(o.label) }));
   });
 
   return fields;

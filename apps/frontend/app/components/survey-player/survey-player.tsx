@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react
 import Link from "next/link";
 import { toast } from "sonner";
 import { Check, CheckCircle2 } from "lucide-react";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Button } from "@/app/components/ui/button";
 import { Checkbox } from "@/app/components/ui/checkbox";
 import { Input } from "@/app/components/ui/input";
@@ -23,6 +24,7 @@ import { isQuestionVisible } from "@/app/lib/survey/logic";
 import { buildPages } from "@/app/lib/survey/pagination";
 import { computeProgress } from "@/app/lib/survey/progress";
 import { resolvePiping } from "@/app/lib/survey/piping";
+import { fitAnswers } from "@/app/lib/survey/question-type-switch";
 import { shuffleSurvey } from "@/app/lib/survey/shuffle";
 import { normalizeRedirectUrl } from "@/app/lib/survey/redirect";
 import { trackEvent } from "@/app/lib/survey/track";
@@ -156,7 +158,7 @@ export function SurveyPlayer({
     [baseSurvey, contentLang, drawnQuestionIds],
   );
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>(
-    () => initialAnswers ?? {},
+    () => fitAnswers(baseSurvey.questions, initialAnswers ?? {}),
   );
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -230,7 +232,7 @@ export function SurveyPlayer({
     const stored = loadLocalDraft(draftKey);
     if (stored && Object.keys(stored.answers).length > 0) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAnswers(stored.answers as Record<string, AnswerValue>);
+      setAnswers(fitAnswers(survey.questions, stored.answers as Record<string, AnswerValue>));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -815,11 +817,11 @@ export function SurveyPlayer({
       {(currentPage.title || currentPage.description) && (
         <div>
           {currentPage.title && (
-            <h3 className="text-lg font-semibold">{currentPage.title}</h3>
+            <h3 className="text-lg font-semibold"><InlineText text={currentPage.title} /></h3>
           )}
           {currentPage.description && (
             <p className="text-sm text-muted-foreground">
-              {currentPage.description}
+              <InlineText text={currentPage.description} />
             </p>
           )}
         </div>
@@ -859,8 +861,11 @@ export function SurveyPlayer({
           >
             <CardHeader>
               <CardTitle id={ids.title} className="text-base font-medium">
-                {resolvePiping(question.title, answers, survey.questions) ||
-                  t("player.untitledQuestion")}
+                <InlineText
+                  text={question.title}
+                  resolve={(text) => resolvePiping(text, answers, survey.questions)}
+                  fallback={t("player.untitledQuestion")}
+                />
                 {question.required && (
                   <>
                     <span aria-hidden className="ml-1 text-destructive">

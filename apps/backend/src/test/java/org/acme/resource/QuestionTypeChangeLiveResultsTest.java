@@ -95,7 +95,7 @@ class QuestionTypeChangeLiveResultsTest {
 
     @Test
     @TestSecurity(user = "owner-1")
-    void choiceTypeChangeHidesEarlierAnswersButKeepsLaterOnes() {
+    void switchingBetweenChoiceTypesKeepsEarlierVotes() {
         String id = create();
         String k = id.substring(0, 8);
         String settings = "{\"showLiveResults\":true,\"allowMultipleResponses\":true}";
@@ -104,14 +104,33 @@ class QuestionTypeChangeLiveResultsTest {
         save(id, settings, question.formatted("multiple-choice"));
         submit(id, "q-" + k, "\"a-" + k + "\"");
         save(id, settings, question.formatted("dropdown"));
-        save(id, settings, question.formatted("dropdown"));
+        save(id, settings, question.formatted("checkboxes"));
         graceElapsed(id, "q-" + k);
-        submit(id, "q-" + k, "\"a-" + k + "\"");
+        submit(id, "q-" + k, "[\"a-" + k + "\"]");
 
         given().when().get(PUBLIC + "/" + id + "/live-results")
             .then().statusCode(200)
             .body("data.totalResponses", is(2))
-            .body("data.questions[0].optionCounts.'a-" + k + "'", is(1));
+            .body("data.questions[0].optionCounts.'a-" + k + "'", is(2));
+    }
+
+    @Test
+    @TestSecurity(user = "owner-1")
+    void freeTextStaysHiddenWhenItsQuestionIsSwitchedBetweenChoiceTypesLater() {
+        String id = create();
+        String k = id.substring(0, 8);
+        String q = "q-" + k;
+        String settings = "{\"showLiveResults\":true,\"allowMultipleResponses\":true}";
+        String options = ",\"options\":[{\"id\":\"banana-" + k + "\",\"label\":\"Banana\"}]}";
+        String question = "{\"id\":\"" + q + "\",\"type\":\"%s\",\"title\":\"Secret\",\"required\":false,\"order\":0";
+        save(id, settings, question.formatted("short-answer") + "}");
+        submit(id, q, "\"banana-" + k + "\"");
+        save(id, settings, question.formatted("dropdown") + options);
+        save(id, settings, question.formatted("checkboxes") + options);
+
+        given().when().get(PUBLIC + "/" + id + "/live-results")
+            .then().statusCode(200)
+            .body("data.questions[0].optionCounts.'banana-" + k + "'", is(0));
     }
 
     @Test

@@ -16,6 +16,7 @@ import type {
   LogicRule,
   Question,
 } from "@/app/types/survey";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import { getLogicRule, withLogicRule } from "@/app/lib/survey/logic";
 import { useTranslation } from "@/app/i18n/context";
 import type { TranslationKey } from "@/app/i18n/translations";
@@ -91,7 +92,7 @@ export function QuestionLogicEditor({
           <SelectContent>
             {options.map((o) => (
               <SelectItem key={o.id} value={o.id}>
-                {o.label}
+                {plainInline(o.label)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -140,7 +141,7 @@ export function QuestionLogicEditor({
             <SelectContent>
               {precedingQuestions.map((q) => (
                 <SelectItem key={q.id} value={q.id}>
-                  {q.title || t("builder.question.untitled")}
+                  {plainInline(q.title) || t("builder.question.untitled")}
                 </SelectItem>
               ))}
             </SelectContent>

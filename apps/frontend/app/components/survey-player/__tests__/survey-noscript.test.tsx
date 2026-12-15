@@ -13,7 +13,7 @@ const survey = {
     { id: "a", order: 0, title: "First" },
   ],
   questions: [
-    { id: "q0", type: "short-answer", title: "Your name", required: false, order: 5, sectionId: null },
+    { id: "q0", type: "short-answer", title: "Your **name**", required: false, order: 5, sectionId: null },
     { id: "q2", type: "short-answer", title: "Anything else?", required: false, order: 0, sectionId: "b" },
     {
       id: "q1",
@@ -24,7 +24,7 @@ const survey = {
       sectionId: "a",
       options: [
         { id: "o1", label: "Paris" },
-        { id: "o2", label: "Lyon" },
+        { id: "o2", label: "*Lyon*" },
       ],
       correctAnswers: ["SECRET-ANSWER"],
     },
@@ -42,9 +42,17 @@ describe("SurveyNoscript", () => {
     expect(html).toContain("Team feedback");
     expect(html).toContain("Tell us how it went");
     expect(html).toContain("<li>Paris</li>");
+    expect(html).toContain("<li>Lyon</li>");
     expect(html.indexOf("Your name")).toBeLessThan(html.indexOf("Capital of France?"));
     expect(html.indexOf("Capital of France?")).toBeLessThan(html.indexOf("Anything else?"));
     expect(html).toContain("Turn on JavaScript");
+  });
+
+  it("skips formatting when all texts together are very long", () => {
+    const label = "*a* ".repeat(125);
+    const options = Array.from({ length: 401 }, (_, i) => ({ id: `o${i}`, label }));
+    const long = { ...survey, questions: [{ ...survey.questions[0], options }] } as unknown as Survey;
+    expect(renderToStaticMarkup(<SurveyNoscript survey={long} locale="en" notice="" />)).toContain("Your **name**");
   });
 
   it("keeps the authored order in a conversational survey, like the player", () => {

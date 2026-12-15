@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/app/components/ui/card";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Badge } from "@/app/components/ui/badge";
 import {
   Select,
@@ -18,7 +19,7 @@ import {
 } from "@/app/components/ui/select";
 import { cn } from "@/lib/utils";
 import { uploadFileUrl } from "@/app/lib/survey/api";
-import { labelMap } from "@/app/lib/survey/export";
+import { labelMap, rawLabels } from "@/app/lib/survey/export";
 import { groupTextAnswers, groupDateAnswers } from "@/app/lib/survey/results";
 import { formatDateOnly } from "@/app/lib/survey/format";
 import { remainingFor } from "@/app/lib/survey/quota";
@@ -140,7 +141,7 @@ function QuotaSummary({ question }: { question?: Question }) {
         const remaining = remainingFor(o) ?? 0;
         return (
           <div key={o.id} className="flex items-center justify-between gap-2 text-sm">
-            <span className="truncate">{o.label}</span>
+            <span className="truncate"><InlineText text={o.label} /></span>
             <Badge variant={remaining === 0 ? "destructive" : "secondary"}>
               {remaining === 0
                 ? t("results.choice.full")
@@ -167,6 +168,7 @@ export function QuestionResultCard({
   const colors = resolvePalette(question, surveyColors);
   const labels = labelMap(question);
   const label = (id: string) => labels[id] ?? id;
+  const formatted = rawLabels(question);
 
   function body() {
     if (result.answered === 0) return <EmptyState />;
@@ -177,7 +179,7 @@ export function QuestionResultCard({
       case "checkboxes":
       case "ranking": {
         const data: BarDatum[] = Object.entries(result.optionCounts ?? {}).map(
-          ([id, count]) => ({ label: label(id), count }),
+          ([id, count]) => ({ label: label(id), formatted: formatted[id], count }),
         );
         const defaultType = resolveResultChart(question, result.type);
         return (
@@ -239,7 +241,7 @@ export function QuestionResultCard({
         const colIds = Array.from(
           new Set(rows.flatMap((r) => Object.keys(r.columnCounts))),
         );
-        const series = colIds.map((id) => ({ key: id, label: label(id) }));
+        const series = colIds.map((id) => ({ key: id, label: label(id), formatted: formatted[id] }));
         const data = rows.map((r) => ({ row: label(r.rowId), ...r.columnCounts }));
         return <ResultStackedBarChart data={data} series={series} colors={colors} />;
       }
@@ -384,7 +386,7 @@ export function QuestionResultCard({
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-base font-medium">
-            {result.title || t("results.untitledQuestion")}
+            <InlineText text={result.title} fallback={t("results.untitledQuestion")} />
           </CardTitle>
           <div className="flex shrink-0 items-center gap-1">
             {action}

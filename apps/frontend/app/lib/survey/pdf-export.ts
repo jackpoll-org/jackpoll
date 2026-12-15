@@ -6,6 +6,7 @@
 // palette so they render identically regardless of the app's dark mode.
 
 import { labelMap } from "./export";
+import { plainInline } from "./inline-format";
 import { groupTextAnswers } from "./results";
 import { allowedChartTypes, resolveResultChart, type ChartType } from "./result-chart";
 import {
@@ -345,7 +346,7 @@ function drawQuestion(
   // A cloud is one tall block: start a new page for heading + cloud together
   // rather than leave the heading alone at the bottom of the previous one.
   if (cloud) ensureSpace(ctx, CLOUD_HEADING_H + CLOUD_H + 12);
-  drawSectionHeading(ctx, q.title || "Untitled question");
+  drawSectionHeading(ctx, plainInline(q.title) || "Untitled question");
 
   const { doc } = ctx;
   doc.setFontSize(9);

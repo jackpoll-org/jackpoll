@@ -9,9 +9,13 @@ import org.acme.entity.SurveyResponse;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 @ApplicationScoped
 public class ResponseRepository implements PanacheRepositoryBase<SurveyResponse, String> {
+
+    private static final String PICKS = " cross join lateral jsonb_array_elements_text(case jsonb_typeof(a.value)"
+        + " when 'array' then a.value when 'string' then jsonb_build_array(a.value) else '[]' end) pick(id)";
 
     /** Real responses for a survey (preview/test submissions excluded). */
     public List<SurveyResponse> findBySurvey(String surveyId) {
@@ -109,11 +113,11 @@ public class ResponseRepository implements PanacheRepositoryBase<SurveyResponse,
         getEntityManager().createNativeQuery(
                 "with moved as (update survey_responses set session_id = ?2"
                     + " where survey_id = ?1 and session_id is null and preview = false returning id),"
-                    + " freed as (select a.value #>> '{}' as option_id, count(*) as n from response_answers a"
-                    + " join moved m on m.id = a.response_id group by 1)"
+                    + " freed as (select a.question_id, pick.id as option_id, count(distinct m.id) as n"
+                    + " from response_answers a join moved m on m.id = a.response_id" + PICKS + " group by 1, 2)"
                     + " update question_options o set used = greatest(o.used - f.n, 0)"
                     + " from freed f, questions q"
-                    + " where o.id = f.option_id and q.id = o.question_id and q.survey_id = ?1"
+                    + " where o.id = f.option_id and o.question_id = f.question_id and q.id = o.question_id and q.survey_id = ?1"
                     + " and o.capacity is not null and o.kind = 'OPTION'"
                     + " and q.type in ('MULTIPLE_CHOICE', 'DROPDOWN')")
             .setParameter(1, surveyId)
@@ -134,20 +138,41 @@ public class ResponseRepository implements PanacheRepositoryBase<SurveyResponse,
         return count("surveyId = ?1 and sessionId = ?2 and preview = false", surveyId, sessionId);
     }
 
-    public java.util.Map<String, Long> optionUsageInSession(String surveyId, String sessionId, String excludeResponseId) {
+    public java.util.Map<String, Long> optionUsageInSession(
+        String surveyId, String sessionId, String excludeResponseId, java.util.Collection<String> optionIds) {
+        if (optionIds.isEmpty()) return new java.util.HashMap<>();
         @SuppressWarnings("unchecked")
         List<Object[]> rows = getEntityManager().createNativeQuery(
-                "select a.value #>> '{}', count(*) from response_answers a"
-                    + " join survey_responses r on r.id = a.response_id"
+                "select pick.id, count(distinct r.id) from response_answers a"
+                    + " join survey_responses r on r.id = a.response_id" + PICKS
+                    + " left join question_options o on o.id = pick.id"
                     + " where r.survey_id = ?1 and r.session_id = ?2 and r.preview = false and r.id <> ?3"
-                    + " and jsonb_typeof(a.value) = 'string' group by 1")
+                    + " and pick.id in (?4) and (o.id is null or o.question_id = a.question_id) group by 1")
             .setParameter(1, surveyId)
             .setParameter(2, sessionId)
             .setParameter(3, excludeResponseId != null ? excludeResponseId : "")
+            .setParameter(4, optionIds)
             .getResultList();
         var usage = new java.util.HashMap<String, Long>();
         for (var row : rows) usage.put((String) row[0], ((Number) row[1]).longValue());
         return usage;
+    }
+
+    /** Responses per option that take a seat: no previews, and scheduled runs count their own. */
+    public java.util.Map<String, Long> optionUsage(String surveyId, List<String> optionIds) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = getEntityManager().createNativeQuery(
+                "select o.id, count(distinct r.id) from response_answers a"
+                    + " join survey_responses r on r.id = a.response_id" + PICKS
+                    + " join question_options o on o.id = pick.id and o.question_id = a.question_id"
+                    + " where r.survey_id = ?1 and o.id in (?2) and r.preview = false"
+                    + " and not exists (select 1 from live_sessions s where s.id = r.session_id and s.kind = 'scheduled')"
+                    + " group by 1")
+            .setParameter(1, surveyId)
+            .setParameter(2, optionIds)
+            .getResultList();
+        return rows.stream().collect(java.util.stream.Collectors.toMap(
+            row -> (String) row[0], row -> ((Number) row[1]).longValue()));
     }
 
     public boolean existsByClientIdInSession(String surveyId, String sessionId, String clientId) {
@@ -245,8 +270,14 @@ public class ResponseRepository implements PanacheRepositoryBase<SurveyResponse,
         return find("editToken", editToken).firstResultOptional();
     }
 
+    /** Locks the row, so parallel edits and deletes free and take its seats one after another. */
+    public java.util.Optional<SurveyResponse> lock(String field, String value) {
+        return find(field, value).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional();
+    }
+
     /** Responses submitted strictly before {@code cutoff} — for retention (#64). */
     public List<SurveyResponse> findOlderThan(String surveyId, Instant cutoff) {
-        return list("surveyId = ?1 and submittedAt < ?2", surveyId, cutoff);
+        return find("surveyId = ?1 and submittedAt < ?2", surveyId, cutoff)
+            .withLock(LockModeType.PESSIMISTIC_WRITE).list();
     }
 }

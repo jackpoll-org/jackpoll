@@ -155,6 +155,7 @@ public class SurveyService {
         boolean quizBefore = previous != null && previous.isQuiz;
         var questionIdsBefore = survey.questions.stream().map(q -> q.id).collect(java.util.stream.Collectors.toSet());
         var poolsBefore = poolSignature(survey);
+        var limitedBefore = limitedOptions(survey).map(o -> o.id).collect(java.util.stream.Collectors.toSet());
         mapper.applyUpdate(survey, req);
         if (!poolsBefore.equals(poolSignature(survey)) && responses.countBySurvey(survey.id) > 0) {
             throw new org.acme.exception.SurveyIncompleteException(
@@ -198,9 +199,25 @@ public class SurveyService {
         ensureStorageNotNeeded(survey);
         ensureSafeButtonLinks(survey.settings);
         repository.persist(survey);
+        countTakenSeats(survey, limitedBefore);
         if (!scoringBefore.equals(scoringSignature(survey))) {
             responseService.rescore(survey);
         }
+    }
+
+    private static java.util.stream.Stream<org.acme.entity.QuestionOption> limitedOptions(Survey survey) {
+        return survey.questions.stream()
+            .filter(q -> q.type == org.acme.entity.QuestionType.MULTIPLE_CHOICE || q.type == org.acme.entity.QuestionType.DROPDOWN)
+            .flatMap(q -> q.options.stream())
+            .filter(o -> o.capacity != null);
+    }
+
+    // Seats are only tracked while an option has a limit, so a new limit starts from the stored answers.
+    private void countTakenSeats(Survey survey, java.util.Set<String> limitedBefore) {
+        var limited = limitedOptions(survey).filter(o -> !limitedBefore.contains(o.id)).toList();
+        if (limited.isEmpty()) return;
+        var usage = responses.optionUsage(survey.id, limited.stream().map(o -> o.id).toList());
+        limited.forEach(o -> o.used = usage.getOrDefault(o.id, 0L).intValue());
     }
 
     private static final List<String> EXPOSURE_SETTINGS = List.of("resultChart", "poll", "scoreOrder", "optionPoints");

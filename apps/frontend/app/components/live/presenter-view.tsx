@@ -6,6 +6,7 @@ import { isAnswerable } from "@/app/lib/survey/content-block";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Eye, EyeOff, X } from "lucide-react";
+import { InlineText } from "@/app/components/common/inline-text";
 import { Button } from "@/app/components/ui/button";
 import { QuestionResultCard } from "@/app/components/survey-results/question-result-card";
 import { CombinedWordcloudCard } from "@/app/components/survey-results/combined-wordcloud-card";
@@ -268,10 +269,10 @@ function PresenterInner({ survey }: { survey: Survey }) {
     : game && stage === "standings"
       ? t("live.standings")
       : isPage
-        ? slide.title
+        ? slide.title && <InlineText text={slide.title} />
         : info
-          ? question.title
-          : question.title || t("player.untitledQuestion");
+          ? question.title && <InlineText text={question.title} />
+          : <InlineText text={question.title} fallback={t("player.untitledQuestion")} />;
 
   return (
     <div
@@ -312,7 +313,7 @@ function PresenterInner({ survey }: { survey: Survey }) {
       </div>
 
       {title && (
-        <h1 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="text-center text-2xl font-bold tracking-tight sm:text-3xl [&_strong]:font-black">
           {title}
         </h1>
       )}

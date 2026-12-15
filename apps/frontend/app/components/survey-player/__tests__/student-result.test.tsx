@@ -44,7 +44,7 @@ describe("StudentResultView", () => {
         id: "s1",
         title: "Quiz",
         settings: { isQuiz: true },
-        sections: [{ id: "p2", title: "Part two", order: 0 }],
+        sections: [{ id: "p2", title: "Part **two**", description: "Read *closely*", order: 0 }],
         questions: [
           { id: "q1", type: "short-answer", title: "Created first", required: false, order: 0, sectionId: "p2", points: 2 },
           { id: "c1", type: "content", title: "Context text", required: false, order: 1 },
@@ -57,7 +57,7 @@ describe("StudentResultView", () => {
         score: 2,
         maxScore: 5,
         answers: [
-          { questionId: "q1", value: "SQL", autoPoints: 2 },
+          { questionId: "q1", value: "*SQL*", autoPoints: 2 },
           { questionId: "q2", value: "Because" },
         ],
       },
@@ -65,6 +65,9 @@ describe("StudentResultView", () => {
 
     const { container } = render(<StudentResultView result={result} />);
     const text = container.textContent ?? "";
+    expect(container.querySelector("h2 strong")).toHaveTextContent("two");
+    expect(screen.getByText("closely").tagName).toBe("EM");
+    expect(screen.getByText("*SQL*")).toBeTruthy();
     const positions = ["Context text", "Added later", "Part two", "Created first"].map((s) =>
       text.indexOf(s),
     );

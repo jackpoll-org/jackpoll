@@ -69,6 +69,25 @@ describe("SurveyPlayer save for later", () => {
     expect(window.localStorage.getItem("survey-draft:s1")).not.toBeNull();
   });
 
+  it("submits a draft saved before a type switch in the question's current shape", async () => {
+    const base = survey({});
+    const switched = {
+      ...base,
+      questions: base.questions.map((q) => (q.id === "q1" ? { ...q, type: "checkboxes" as const } : q)),
+    };
+    window.localStorage.setItem("survey-draft:s1", JSON.stringify({ answers: { q1: "rome" }, savedAt: 1 }));
+    render(<SurveyPlayer survey={switched} analytics />);
+    expect(screen.getByRole("checkbox", { name: "Rome" })).toBeChecked();
+    await submit();
+    expect(mocks.submit).toHaveBeenCalledWith(
+      expect.objectContaining({ answers: [{ questionId: "q1", value: ["rome"] }] }),
+    );
+    cleanup();
+
+    render(<SurveyPlayer survey={base} analytics initialAnswers={{ q1: ["rome"] }} />);
+    expect(screen.getByRole("radio", { name: "Rome" })).toBeChecked();
+  });
+
   it.each([{ disableSaveLater: true }, { doNotStoreResponses: true }])(
     "hides save for later and keeps nothing in the browser with %o",
     (settings) => {

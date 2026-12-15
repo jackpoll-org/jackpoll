@@ -15,6 +15,7 @@ import {
 import { Button } from "@/app/components/ui/button";
 import { getQuestionTypeDefinition } from "@/app/components/question-types/registry";
 import { useTranslation } from "@/app/i18n/context";
+import { plainInline } from "@/app/lib/survey/inline-format";
 import type { Question } from "@/app/types/survey";
 
 function isUntouched(question: Question): boolean {
@@ -61,7 +62,7 @@ export function DeleteQuestionButton({ question, onDelete }: { question: Questio
           <AlertDialogDescription>
             {question.title.trim() && (
               <span className="mb-2 line-clamp-2 block font-medium text-foreground">
-                {question.title.trim()}
+                {plainInline(question.title.trim())}
               </span>
             )}
             {t("builder.question.deleteConfirmBody")}

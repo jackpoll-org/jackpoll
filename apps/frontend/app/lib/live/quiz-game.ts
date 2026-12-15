@@ -1,4 +1,4 @@
-import type { SurveySettings } from "@/app/types/survey";
+import type { QuestionType, SurveySettings } from "@/app/types/survey";
 
 /**
  * A "Quiz game" is a live, presenter-paced quiz: the host drives the questions
@@ -9,6 +9,9 @@ import type { SurveySettings } from "@/app/types/survey";
 export function isQuizGame(settings: Pick<SurveySettings, "isQuiz" | "liveMode">): boolean {
   return !!settings.isQuiz && !!settings.liveMode;
 }
+
+// A Quiz game only supports fast, presenter-readable question types.
+export const QUIZ_GAME_TYPES = new Set<QuestionType>(["multiple-choice", "slider"]);
 
 /** Default per-question countdown (seconds) seeded for a new Quiz game. */
 export const QUIZ_GAME_DEFAULT_SECONDS = 20;

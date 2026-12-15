@@ -168,6 +168,7 @@ export function formatResultCode(code: string): string {
 }
 
 export function answerKey(question: Question, value: unknown): string {
+  if (CHOICE_TYPES.has(question.type) && typeof value === "string") return JSON.stringify([value]);
   if (typeof value === "string") return value.trim().replace(/\s+/g, " ");
   if (Array.isArray(value)) return JSON.stringify(value.map(String).toSorted());
   return JSON.stringify(value);

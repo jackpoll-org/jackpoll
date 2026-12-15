@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineText } from "@/app/components/common/inline-text";
 import { getQuestionTypeDefinition } from "@/app/components/question-types/registry";
 import { isAnswerable } from "@/app/lib/survey/content-block";
 import type { AnswerValue } from "@/app/lib/survey/validation";
@@ -22,7 +23,9 @@ export function PageSlideForm({ questions, values, onChange }: PageSlideFormProp
         return (
           <section key={question.id} className="grid gap-2">
             {(isAnswerable(question.type) || question.title) && (
-              <h3 className="font-medium">{question.title || t("player.untitledQuestion")}</h3>
+              <h3 className="font-medium">
+                <InlineText text={question.title} fallback={t("player.untitledQuestion")} />
+              </h3>
             )}
             {isAnswerable(question.type) && question.description && (
               <p className="text-sm text-muted-foreground">{question.description}</p>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Users } from "lucide-react";
 import { toast } from "sonner";
+import { AnswerText } from "@/app/components/common/answer-text";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/app/components/ui/card";
@@ -16,7 +17,6 @@ import { Input } from "@/app/components/ui/input";
 import { useGradeQuestion } from "@/app/hooks/survey";
 import { useSaveAfterPause } from "@/app/hooks/use-save-after-pause";
 import { useTranslation } from "@/app/i18n/context";
-import { formatAnswer } from "@/app/lib/survey/export";
 import { maxPointsFor, POINTS_LIMIT, sharedPoints, type AnswerGroup } from "@/app/lib/survey/grading";
 import type { Question, UploadedFile } from "@/app/types/survey";
 import { AnswerFeedbackField } from "./answer-feedback-field";
@@ -121,7 +121,7 @@ function GroupAnswer({ question, value }: { question: Question; value: unknown }
   if (question.type === "file-upload" || question.type === "signature") {
     return <FileList files={value as UploadedFile[]} />;
   }
-  return <p className="text-sm break-words whitespace-pre-wrap">{formatAnswer(question, value)}</p>;
+  return <p className="text-sm break-words whitespace-pre-wrap"><AnswerText question={question} value={value} /></p>;
 }
 
 interface PointsFieldProps {
