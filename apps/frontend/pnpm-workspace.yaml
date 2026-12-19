@@ -70,6 +70,18 @@ minimumReleaseAgeExclude:
   - dompurify # HTML sanitizer (transitive), reviewed
   - tar@8.0.5 # security fix (2026-12 Dependabot), reviewed
   - cross-spawn@7.1.2 # security fix (2026-12 Dependabot), reviewed
+  - next@16.5.3 # security fix (2026-12 Next.js advisories), reviewed
+  - eslint-config-next@16.5.3 # matches next@16.5.3, reviewed
+  - "@next/env@16.5.3" # part of next@16.5.3, reviewed
+  - "@next/eslint-plugin-next@16.5.3" # part of next@16.5.3, reviewed
+  - "@next/swc-darwin-arm64@16.5.3" # part of next@16.5.3, reviewed
+  - "@next/swc-darwin-x64@16.5.3" # part of next@16.5.3, reviewed
+  - "@next/swc-linux-arm64-gnu@16.5.3" # part of next@16.5.3, reviewed
+  - "@next/swc-linux-arm64-musl@16.5.3" # part of next@16.5.3, reviewed
+  - "@next/swc-linux-x64-gnu@16.5.3" # part of next@16.5.3, reviewed
+  - "@next/swc-linux-x64-musl@16.5.3" # part of next@16.5.3, reviewed
+  - "@next/swc-win32-arm64-msvc@16.5.3" # part of next@16.5.3, reviewed
+  - "@next/swc-win32-x64-msvc@16.5.3" # part of next@16.5.3, reviewed
 
 # trustPolicy: no-downgrade rejects any package whose trust evidence
 # (provenance / publisher signatures) has weakened versus an earlier release —
