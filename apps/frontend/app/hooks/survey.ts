@@ -92,6 +92,7 @@ import type {
   UpdateShareLinkRequest,
   UpdateSurveyRequest,
 } from "@/app/types/survey";
+import { markCaptchaSpent } from "@/app/lib/survey/captcha";
 import { localizeServerError } from "@/app/i18n/server-errors";
 import { useCurrentUser } from "@/app/hooks/auth";
 
@@ -800,6 +801,7 @@ export function useSubmitResponse(surveyId: string) {
       if (!res.success || !res.data) {
         throw new Error(localizeServerError(res.error ?? "Failed to submit response"));
       }
+      markCaptchaSpent(data.captcha);
       return res.data;
     },
     // A new response changes the owner's aggregates (e.g. the builder Preview

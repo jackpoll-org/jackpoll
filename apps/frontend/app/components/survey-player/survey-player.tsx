@@ -48,6 +48,7 @@ import {
   useEditResponse,
 } from "@/app/hooks/survey";
 import { accessTokenFor, altchaChallengeUrl, ApiError } from "@/app/lib/survey/api";
+import { addWord } from "@/app/lib/survey/words";
 import { validCaptcha } from "@/app/lib/survey/captcha";
 import { getClientId } from "@/app/lib/survey/client-id";
 import { formatResultCode } from "@/app/lib/survey/grading";
@@ -251,10 +252,17 @@ export function SurveyPlayer({
   const currentPageIndex = Math.min(page, Math.max(0, pageCount - 1));
   const currentPage = pages[currentPageIndex];
   const isLastPage = currentPageIndex >= pageCount - 1;
-  const [sentWordclouds, setSentWordclouds] = useState<ReadonlySet<string>>(() => new Set());
+  const [wordDrafts, setWordDrafts] = useState<Record<string, string>>({});
+  const [sentWords, setSentWords] = useState<Record<string, string[]>>({});
+  const [sendingWord, setSendingWord] = useState(false);
+  const wordInFlight = useRef(false);
   const progress = useMemo(
-    () => computeProgress(survey, answers, currentPageIndex, { pages, sent: sentWordclouds }),
-    [survey, answers, currentPageIndex, pages, sentWordclouds],
+    () =>
+      computeProgress(survey, answers, currentPageIndex, {
+        pages,
+        sent: new Set(Object.keys(sentWords)),
+      }),
+    [survey, answers, currentPageIndex, pages, sentWords],
   );
   const conversational = !!survey.settings.conversational;
   const stepLabel = conversational
@@ -366,6 +374,8 @@ export function SurveyPlayer({
           setResult(null);
           setQueuedOffline(false);
           setAnswers({});
+          setSentWords({});
+          setWordDrafts({});
           setErrors({});
           setPage(0);
           clearLocalDraft(draftKey);
@@ -431,6 +441,8 @@ export function SurveyPlayer({
     );
   }
 
+  const submitting = isEditing ? editResponse.isPending : sendingWord || submitResponse.isPending;
+
   function setAnswer(question: Question, value: AnswerValue) {
     if (analytics && !startedTracked.current) {
       startedTracked.current = true;
@@ -443,35 +455,82 @@ export function SurveyPlayer({
     if (DISCRETE_CHOICE_TYPES.has(question.type)) void hSelection();
   }
 
+  async function queueOffline(payload: SubmitResponseRequest) {
+    await enqueueSubmission(survey.id, payload, accessTokenFor(survey.id));
+    setQueuedOffline(true);
+  }
+
+  function reportRunError(err: unknown): boolean {
+    const runError = runErrorCode(err);
+    if (!runError || !onRunError) return false;
+    onRunError(runError, err instanceof ApiError ? err.nextOpensAt : undefined);
+    return true;
+  }
+
   // Wordcloud presentation mode (#): each word is sent live as its own response
   // rather than batched into the survey submit. We omit clientId so the
   // one-per-browser guard doesn't block later words, but DO send the begin token
   // — it's not single-use and satisfies a survey's minimum-submit-time check.
-  // The captcha token isn't consumed server-side either (SpamProtectionService
-  // re-verifies it cryptographically each call), so the same solved token is
-  // reused across every word in the page, re-solved before the next submit once it expires.
-  async function submitWord(question: Question, value: AnswerValue) {
-    const words = Array.isArray(value) ? value : [];
-    if (words.length === 0) return;
-    if (requireCaptcha && !captcha) {
-      toast.error(t("spam.captchaRequired"));
-      return;
+  // The captcha solution is accepted once, so `validCaptcha` solves a fresh one
+  // for every further word and for the final submit.
+  async function sendDraft(question: Question): Promise<boolean> {
+    if (wordInFlight.current) return false;
+    const sent = sentWords[question.id] ?? [];
+    const words = addWord(sent, wordDrafts[question.id] ?? "");
+    if (words !== sent) {
+      if (!validateIdentity()) return false;
+      if (requireCaptcha && !captcha) {
+        toast.error(t("spam.captchaRequired"));
+        return false;
+      }
+      if (analytics && !startedTracked.current) {
+        startedTracked.current = true;
+        trackEvent(survey.id, "start");
+      }
+      const payload: SubmitResponseRequest = {
+        durationMs: nowMs() - startedAt.current,
+        answers: [{ questionId: question.id, value: words.slice(-1) }],
+        honeypot: analytics ? honeypot.current : undefined,
+        beginToken: analytics ? (beginToken ?? undefined) : undefined,
+        captcha: captcha ?? undefined,
+        preview: preview || undefined,
+        respondentName: requireName ? respondentName.trim() : undefined,
+        runId,
+      };
+      wordInFlight.current = true;
+      setSendingWord(true);
+      try {
+        if (navigator.onLine) {
+          await submitResponse.mutateAsync(
+            captcha ? { ...payload, captcha: await validCaptcha(survey.id, captcha) } : payload,
+          );
+        } else {
+          await queueOffline(payload);
+        }
+      } catch (err) {
+        if (isNetworkError(err)) {
+          await queueOffline(payload);
+        } else {
+          if (!reportRunError(err)) toast.error(t("wordcloud.sendFailed"));
+          return false;
+        }
+      } finally {
+        wordInFlight.current = false;
+        setSendingWord(false);
+      }
+      setSentWords((prev) => ({ ...prev, [question.id]: words }));
+      setErrors((prev) => ({ ...prev, [question.id]: null }));
+      if (analytics) trackEvent(survey.id, "submit");
     }
-    if (analytics && !startedTracked.current) {
-      startedTracked.current = true;
-      trackEvent(survey.id, "start");
+    setWordDrafts((prev) => ({ ...prev, [question.id]: "" }));
+    return true;
+  }
+
+  async function sendDrafts(questions: Question[]): Promise<boolean> {
+    for (const question of questions.filter(isInstant)) {
+      if (!(await sendDraft(question))) return false;
     }
-    await submitResponse.mutateAsync({
-      durationMs: nowMs() - startedAt.current,
-      answers: [{ questionId: question.id, value: words }],
-      honeypot: analytics ? honeypot.current : undefined,
-      beginToken: analytics ? (beginToken ?? undefined) : undefined,
-      captcha: requireCaptcha && captcha ? await validCaptcha(survey.id, captcha) : undefined,
-      preview: preview || undefined,
-      runId,
-    });
-    setSentWordclouds((prev) => new Set(prev).add(question.id));
-    if (analytics) trackEvent(survey.id, "submit");
+    return true;
   }
 
   /** Wordcloud answers are sent live per word, so they never join the batch. */
@@ -531,6 +590,11 @@ export function SurveyPlayer({
       toast.error(t("privacy.consentRequired"));
       return;
     }
+
+    const draftsSent = await sendDrafts(
+      survey.questions.filter((q) => isQuestionVisible(q, answers)),
+    );
+    if (!draftsSent && validate) return;
 
     const answerInputs: AnswerInput[] = visible.flatMap((q) => {
       const value = answers[q.id];
@@ -595,9 +659,8 @@ export function SurveyPlayer({
     // Offline (mobile phase 2): queue a fresh submission and confirm; it syncs
     // when the connection returns.
     if (!isEditing && offline) {
-      await enqueueSubmission(survey.id, payload, accessTokenFor(survey.id));
+      await queueOffline(payload);
       setResult(null);
-      setQueuedOffline(true);
       finishSubmitted();
       return;
     }
@@ -615,6 +678,7 @@ export function SurveyPlayer({
               : payload,
           );
       setResult(res);
+      setQueuedOffline(false);
       // Quiz: warn on a failed attempt, celebrate a pass; otherwise plain success.
       void hNotify(
         res?.passed === false ? NotificationType.Warning : NotificationType.Success,
@@ -624,18 +688,13 @@ export function SurveyPlayer({
     } catch (err) {
       // A network failure on a fresh submission → queue it for later sync.
       if (!isEditing && isNetworkError(err)) {
-        await enqueueSubmission(survey.id, payload, accessTokenFor(survey.id));
+        await queueOffline(payload);
         setResult(null);
-        setQueuedOffline(true);
         finishSubmitted();
         return;
       }
       void hNotify(NotificationType.Error);
-      const runError = runErrorCode(err);
-      if (runError && onRunError) {
-        onRunError(runError, err instanceof ApiError ? err.nextOpensAt : undefined);
-        return;
-      }
+      if (reportRunError(err)) return;
       toast.error(err instanceof Error ? err.message : t("player.submitFailed"));
     }
   }
@@ -664,7 +723,10 @@ export function SurveyPlayer({
     const nextErrors: Record<string, string | null> = {};
     let hasError = false;
     for (const question of questions) {
-      const error = validateAnswer(question, answers[question.id], t);
+      const answer = isInstant(question)
+        ? addWord(sentWords[question.id] ?? [], wordDrafts[question.id] ?? "")
+        : answers[question.id];
+      const error = validateAnswer(question, answer, t);
       nextErrors[question.id] = error;
       if (error) hasError = true;
     }
@@ -676,8 +738,9 @@ export function SurveyPlayer({
     return !hasError;
   }
 
-  function goNext() {
+  async function goNext() {
     if (!validateCurrentPage()) return;
+    if (!requireConsent && !(await sendDrafts(currentPage?.questions ?? []))) return;
     setPage(currentPageIndex + 1);
   }
 
@@ -745,9 +808,7 @@ export function SurveyPlayer({
       </div>
 
       {/* Solved once, right at entry (like a Cloudflare-style gate), instead of
-          at final submit — the token isn't consumed server-side so the same
-          solve covers every submission, including instant ones (wordcloud
-          words) that used to hit a 400 with no captcha attached (#). */}
+          at final submit, so instant submissions (wordcloud words) have one too. */}
       {requireCaptcha && !isEditing && currentPageIndex === 0 && (
         <AltchaWidget
           challengeUrl={altchaChallengeUrl(survey.id)}
@@ -886,9 +947,16 @@ export function SurveyPlayer({
                 question={question}
                 value={answers[question.id]}
                 onChange={(value) => setAnswer(question, value)}
-                onInstantSubmit={
+                instantWords={
                   isInstant(question)
-                    ? (value) => submitWord(question, value)
+                    ? {
+                        draft: wordDrafts[question.id] ?? "",
+                        sent: sentWords[question.id] ?? [],
+                        sending: submitting,
+                        onDraftChange: (draft) =>
+                          setWordDrafts((prev) => ({ ...prev, [question.id]: draft })),
+                        onSend: () => void sendDraft(question),
+                      }
                     : undefined
                 }
                 disabledOptionIds={fullIds.length > 0 ? fullIds : undefined}
@@ -976,22 +1044,20 @@ export function SurveyPlayer({
 
       <div className="flex flex-wrap items-center gap-3">
         {currentPageIndex > 0 && (
-          <Button type="button" variant="outline" onClick={goBack}>
+          <Button type="button" variant="outline" onClick={goBack} disabled={submitting}>
             {t("common.back")}
           </Button>
         )}
         {isLastPage ? (
           <Button
             onClick={() => doSubmit(true)}
-            disabled={isEditing ? editResponse.isPending : submitResponse.isPending}
+            disabled={submitting}
           >
-            {(isEditing ? editResponse.isPending : submitResponse.isPending) && (
-              <Spinner className="size-4" />
-            )}
+            {submitting && <Spinner className="size-4" />}
             {isEditing ? t("edit.save") : t("common.submit")}
           </Button>
         ) : (
-          <Button type="button" onClick={goNext}>
+          <Button type="button" onClick={goNext} disabled={submitting}>
             {t("common.next")}
           </Button>
         )}

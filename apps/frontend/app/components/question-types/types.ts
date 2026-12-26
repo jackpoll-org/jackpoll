@@ -12,6 +12,14 @@ export interface QuestionEditorProps {
   isQuiz?: boolean;
 }
 
+export interface InstantWords {
+  draft: string;
+  sent: string[];
+  sending: boolean;
+  onDraftChange: (draft: string) => void;
+  onSend: () => void;
+}
+
 /**
  * Props for a question-type preview / answer renderer.
  * Read-only by default; pass `onChange` to render an interactive input
@@ -25,11 +33,11 @@ export interface QuestionPreviewProps {
   /** Option ids to disable individually — e.g. choices whose quota is full (#38). */
   disabledOptionIds?: string[];
   /**
-   * When provided, the question submits each value as its own live response
+   * When provided, the question submits each word as its own live response
    * instead of being batched into the survey submit (wordcloud presentation
-   * mode). Resolves on success, rejects on failure. Only set on public surfaces.
+   * mode). Only set on public surfaces.
    */
-  onInstantSubmit?: (value: AnswerValue) => Promise<void>;
+  instantWords?: InstantWords;
 }
 
 /** A single entry in the question-type registry. */

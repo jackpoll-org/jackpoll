@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Network } from "@capacitor/network";
 import { listQueued, removeQueued } from "@/app/lib/survey/offline-queue";
 import { ApiError, submitResponseApi } from "@/app/lib/survey/api";
-import { validCaptcha } from "@/app/lib/survey/captcha";
+import { solveCaptcha } from "@/app/lib/survey/captcha";
 import { useTranslation } from "@/app/i18n/context";
 
 // Module-level guard so overlapping triggers (online event + Capacitor network
@@ -26,7 +26,7 @@ async function drainQueue(
     for (const item of items) {
       try {
         const payload = item.payload.captcha
-          ? { ...item.payload, captcha: await validCaptcha(item.surveyId, item.payload.captcha) }
+          ? { ...item.payload, captcha: await solveCaptcha(item.surveyId) }
           : item.payload;
         const res = await submitResponseApi(item.surveyId, payload, item.accessToken);
         if (res.success) {

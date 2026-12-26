@@ -87,6 +87,23 @@ test.describe("survey player", () => {
     expect(JSON.stringify(ctx.submitted[0])).toContain('"2026-05-08"');
   });
 
+  test("counts a word cloud entry that is submitted without pressing Enter", async ({ page }) => {
+    const ctx = await mockPublicSurvey(page, {
+      ...MOCK_SURVEY,
+      questions: [
+        { id: "q-cloud", type: "wordcloud", title: "How do you feel?", required: false, order: 0, sectionId: "s1" },
+      ],
+      sections: [{ id: "s1", title: "Mood", order: 0 }],
+    });
+    await page.goto(EMBED);
+
+    await page.getByPlaceholder("Type a word").fill("happy");
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+
+    await expect(page.getByText("Thanks — your response was recorded!")).toBeVisible();
+    expect(ctx.submitted.map((r) => r.answers)).toEqual([[{ questionId: "q-cloud", value: ["happy"] }]]);
+  });
+
   test("has no critical accessibility violations", async ({ page }) => {
     await mockPublicSurvey(page);
     await page.goto(EMBED);

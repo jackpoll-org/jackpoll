@@ -2,81 +2,72 @@
 
 import { useState } from "react";
 import { Check, X } from "lucide-react";
-import { toast } from "sonner";
+import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { Badge } from "@/app/components/ui/badge";
 import { wordcloudConfig } from "../editors/wordcloud-editor";
 import type { QuestionPreviewProps } from "../types";
+import { addWord } from "@/app/lib/survey/words";
 import { useTranslation } from "@/app/i18n/context";
-
-/** Collapse surrounding + repeated whitespace in a submitted word. */
-function normalize(raw: string): string {
-  return raw.trim().replace(/\s+/g, " ");
-}
 
 /**
  * Preview / answer renderer for wordcloud questions. Respondents add up to
  * `maxWords` short words.
  *
  * Two modes:
- *  - Instant (player, `onInstantSubmit` set): each word is sent live as its own
- *    response the moment it's entered; the remaining counter ticks down to 0.
+ *  - Instant (player, `instantWords` set): each word is sent live as its own
+ *    response; the player owns the draft so its Submit / Next can send it too.
  *  - Batch (builder preview / edit, `onChange` set): words are collected as
- *    removable chips and stored in the answer as string[].
+ *    removable chips and stored in the answer as string[]. The word being typed
+ *    is already part of the answer, so submitting never drops it.
  */
 export function WordcloudPreview({
   question,
   value,
   onChange,
-  onInstantSubmit,
+  instantWords,
   disabled,
 }: QuestionPreviewProps) {
   const { t } = useTranslation();
   const { maxWords } = wordcloudConfig(question.settings);
-  const instant = !!onInstantSubmit;
+  const instant = !!instantWords;
 
-  // Batch mode reads/writes the answer array; instant mode tracks what it sent.
-  const batchWords = Array.isArray(value) ? (value as string[]) : [];
-  const [sentWords, setSentWords] = useState<string[]>([]);
-  const words = instant ? sentWords : batchWords;
-
-  const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [batchDraft, setBatchDraft] = useState("");
+  const [draftStored, setDraftStored] = useState(false);
+  const stored = Array.isArray(value) ? (value as string[]) : [];
+  const words = instantWords?.sent ?? (draftStored ? stored.slice(0, -1) : stored);
+  const draft = instantWords?.draft ?? batchDraft;
+  const busy = !!instantWords?.sending;
   const interactive = (instant || !!onChange) && !disabled;
   const full = words.length >= maxWords;
 
-  async function addWord(raw: string) {
-    const word = normalize(raw);
-    if (!word || full || busy) return;
-    // Dedupe case-insensitively within this respondent's submission.
-    if (words.some((w) => w.toLowerCase() === word.toLowerCase())) {
-      setDraft("");
+  function changeDraft(raw: string) {
+    if (instantWords) {
+      instantWords.onDraftChange(raw);
       return;
     }
+    const next = addWord(words, raw);
+    setBatchDraft(raw);
+    setDraftStored(next !== words);
+    onChange?.(next);
+  }
 
-    if (instant && onInstantSubmit) {
-      setBusy(true);
-      try {
-        await onInstantSubmit([word]);
-        setSentWords((prev) => [...prev, word]);
-        setDraft("");
-      } catch {
-        // Keep the word in the box so the respondent can retry.
-        toast.error(t("wordcloud.sendFailed"));
-      } finally {
-        setBusy(false);
-      }
+  function commitDraft() {
+    if (instantWords) {
+      instantWords.onSend();
       return;
     }
-
-    onChange?.([...batchWords, word]);
-    setDraft("");
+    setBatchDraft("");
+    setDraftStored(false);
   }
 
   function removeWord(index: number) {
     // Sent words can't be unsent; only batch chips are removable.
     if (instant || !onChange) return;
-    onChange(batchWords.filter((_, i) => i !== index));
+    const kept = words.filter((_, i) => i !== index);
+    const next = addWord(kept, batchDraft);
+    setDraftStored(next !== kept);
+    onChange(next);
   }
 
   return (
@@ -103,21 +94,28 @@ export function WordcloudPreview({
       )}
 
       {interactive && !full && (
-        <Input
-          value={draft}
-          disabled={busy}
-          placeholder={t("wordcloud.addWord")}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") {
-              e.preventDefault();
-              void addWord(draft);
-            }
-          }}
-          // Batch mode commits a half-typed word on blur; instant mode only
-          // sends on an explicit Enter so a stray blur never fires a response.
-          onBlur={instant ? undefined : () => void addWord(draft)}
-        />
+        <div className="flex gap-2">
+          <Input
+            value={draft}
+            disabled={busy}
+            placeholder={t("wordcloud.addWord")}
+            onChange={(e) => changeDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                commitDraft();
+              }
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy || !draft.trim()}
+            onClick={commitDraft}
+          >
+            {t("common.add")}
+          </Button>
+        </div>
       )}
 
       {interactive && (

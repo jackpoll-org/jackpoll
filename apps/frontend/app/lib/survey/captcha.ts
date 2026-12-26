@@ -10,8 +10,15 @@ interface AltchaChallenge {
 }
 
 const refreshed = new Map<string, string>();
+const spent = new Set<string>();
+
+/** The server accepts each solution once; call this after a submission it accepted. */
+export function markCaptchaSpent(payload: string | undefined): void {
+  if (payload) spent.add(payload);
+}
 
 function usable(surveyId: string, payload: string | undefined): payload is string {
+  if (payload && spent.has(payload)) return false;
   try {
     const salt = (JSON.parse(atob(payload ?? "")) as { salt: string }).salt;
     const params = new URLSearchParams(salt.split("?")[1]);
@@ -40,7 +47,7 @@ export async function solveCaptcha(surveyId: string): Promise<string> {
   throw new Error(localizeServerError("Captcha challenge could not be solved"));
 }
 
-/** Solutions expire after 20 minutes; reuse one while it has a minute left, otherwise solve a fresh one. */
+/** Solutions expire after 20 minutes; reuse an unspent one while it has a minute left, otherwise solve a fresh one. */
 export async function validCaptcha(surveyId: string, payload: string): Promise<string> {
   if (usable(surveyId, payload)) return payload;
   const latest = refreshed.get(surveyId);

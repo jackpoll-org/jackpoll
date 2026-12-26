@@ -104,9 +104,8 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
   // Begin token satisfies a survey's minimum-submit-time check (not single-use).
   const beginToken = useBeginToken(survey.id, true).data;
   // Solved once, right after joining (like a Cloudflare-style gate) rather
-  // than per-answer — every per-question `send()` reuses this same token,
-  // since the backend re-verifies it cryptographically instead of consuming
-  // it (#). Without this, live/instant answers used to 400 with no captcha.
+  // than per-answer. The backend accepts a solution once, so later `send()`
+  // calls get a fresh one from `validCaptcha`.
   const requireCaptcha = !!survey.settings.requireCaptcha;
   const [captcha, setCaptcha] = useState<string | null>(null);
 
@@ -550,6 +549,7 @@ export function LiveParticipant({ survey }: { survey: Survey }) {
                 const { Preview } = getQuestionTypeDefinition(question.type);
                 return (
                   <Preview
+                    key={question.id}
                     question={question}
                     value={values[question.id]}
                     onChange={(answer) => setAnswer(question.id, answer)}
