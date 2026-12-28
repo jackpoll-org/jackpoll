@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -16,13 +17,15 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+import { Button } from "@/app/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/components/ui/tabs";
 import type { Survey, UpdateSurveyRequest } from "@/app/types/survey";
 import { useUpdateSurvey } from "@/app/hooks/survey";
 import { getSurveyApi } from "@/app/lib/survey/api";
 import { validateSurveyForSave } from "@/app/lib/survey/builder-validation";
 import { useAutosave } from "@/app/hooks/use-autosave";
-import { collabEnabled } from "@/app/lib/collab/provider";
+import { collabEnabled, resolveFollowTarget } from "@/app/lib/collab/provider";
 import { BuilderProvider, useBuilder } from "./builder-context";
 import { BuilderHeader } from "./builder-header";
 import { QuestionCard } from "./question-card";
@@ -63,11 +66,14 @@ interface BuilderInnerProps {
 
 function BuilderInner({ surveyId, save, load, ownerActions }: BuilderInnerProps) {
   const { t } = useTranslation();
-  const { survey, prepareSave, markSaved, reorderQuestions, locallyDirty, ready, activePageId, setAttemptedSave } =
+  const { survey, prepareSave, markSaved, reorderQuestions, locallyDirty, ready, activePageId, setAttemptedSave, presence, followingClientId } =
     useBuilder();
+  const followedQuestionId = resolveFollowTarget(presence, followingClientId)?.questionId;
   const pageQuestions = survey.questions.filter(
     (q) => sectionKey(q.sectionId) === activePageId,
   );
+  const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const pageCollapsed = pageQuestions.every((q) => collapsedIds.has(q.id));
   const updateSurvey = useUpdateSurvey(surveyId);
   const showRuns = ownerActions && !survey.settings.liveMode;
   const [savingOverride, setSavingOverride] = useState(false);
@@ -118,6 +124,14 @@ function BuilderInner({ surveyId, save, load, ownerActions }: BuilderInnerProps)
     }),
   );
 
+  function toggleCollapsed(id: string) {
+    setCollapsedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (over && active.id !== over.id) {
@@ -132,6 +146,9 @@ function BuilderInner({ surveyId, save, load, ownerActions }: BuilderInnerProps)
     const issues = validateSurveyForSave(survey, t, survey.status === "published");
     if (issues.length > 0) {
       setAttemptedSave(true);
+      flushSync(() =>
+        setCollapsedIds((prev) => new Set([...prev].filter((id) => !issues.some((i) => i.questionId === id)))),
+      );
       toast.error(t("builder.validation.title", { count: String(issues.length) }), {
         description: issues.map((i) => `• ${i.message}`).join("\n"),
       });
@@ -176,6 +193,19 @@ function BuilderInner({ surveyId, save, load, ownerActions }: BuilderInnerProps)
 
         <TabsContent value="edit" className="grid gap-4">
           <PageTabs />
+          {pageQuestions.length > 1 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-self-end text-muted-foreground"
+              onClick={() =>
+                setCollapsedIds(new Set(pageCollapsed ? [] : survey.questions.map((q) => q.id)))
+              }
+            >
+              {pageCollapsed ? <ChevronsUpDown className="size-4" /> : <ChevronsDownUp className="size-4" />}
+              {t(pageCollapsed ? "builder.expandAll" : "builder.collapseAll")}
+            </Button>
+          )}
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -192,6 +222,10 @@ function BuilderInner({ surveyId, save, load, ownerActions }: BuilderInnerProps)
                     question={question}
                     index={index}
                     total={pageQuestions.length}
+                    collapsed={collapsedIds.has(question.id) && question.id !== followedQuestionId}
+                    onToggleCollapsed={
+                      question.id === followedQuestionId ? undefined : () => toggleCollapsed(question.id)
+                    }
                   />
                 ))}
               </div>

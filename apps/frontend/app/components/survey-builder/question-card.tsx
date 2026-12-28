@@ -2,7 +2,15 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Braces, ChevronDown, ChevronUp, GitBranch, GripVertical } from "lucide-react";
+import {
+  Braces,
+  ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  ChevronUp,
+  GitBranch,
+  GripVertical,
+} from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/app/components/ui/card";
 import {
   DropdownMenu,
@@ -20,9 +28,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/app/components/ui/select";
+import { InlineText } from "@/app/components/common/inline-text";
 import { InlineFormatField } from "@/app/components/common/inline-format-field";
 import { Separator } from "@/app/components/ui/separator";
 import { Badge } from "@/app/components/ui/badge";
+import { cn } from "@/lib/utils";
 import type { Question } from "@/app/types/survey";
 import { getQuestionTypeDefinition } from "@/app/components/question-types/registry";
 import { plainInline } from "@/app/lib/survey/inline-format";
@@ -52,6 +62,8 @@ interface QuestionCardProps {
   question: Question;
   index: number;
   total: number;
+  collapsed: boolean;
+  onToggleCollapsed?: () => void;
 }
 
 /** Free-text and file-upload answers are never aggregated for live results. */
@@ -64,7 +76,7 @@ function liveResultsApplicable(type: Question["type"]): boolean {
   );
 }
 
-export function QuestionCard({ question, index, total }: QuestionCardProps) {
+export function QuestionCard({ question, index, total, collapsed, onToggleCollapsed }: QuestionCardProps) {
   const { t } = useTranslation();
   const {
     survey,
@@ -85,7 +97,7 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
   // Collaborators currently editing this question (issue #85).
   const peers = focusByQuestion.get(question.id) ?? [];
   const peer = peers[0];
-  const { Editor } = getQuestionTypeDefinition(question.type);
+  const { Editor, icon: TypeIcon, labelKey } = getQuestionTypeDefinition(question.type);
   // Conditional logic may reference any question the respondent answers before
   // this one — earlier pages included — not just the current page's array
   // prefix. `index` is page-local, so slicing the flat list with it was wrong.
@@ -119,11 +131,16 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
       // this question as the one we're working in, so collaborators following
       // us track every edit — not just title changes (#85).
       onFocusCapture={() => setFocus({ questionId: question.id, field: "card" })}
-      className={isDragging ? "relative z-10 opacity-70 shadow-lg" : undefined}
+      className={cn(collapsed && "py-2", isDragging && "relative z-10 opacity-70 shadow-lg")}
     >
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+      <CardHeader className={cn(collapsed && "gap-0 px-3 sm:px-6")}>
+        <div className={cn("flex items-center justify-between gap-2", !collapsed && "flex-wrap")}>
+          <span
+            className={cn(
+              "flex items-center gap-2 text-sm text-muted-foreground",
+              collapsed ? "min-w-0" : "flex-wrap",
+            )}
+          >
             <button
               type="button"
               aria-label={t("builder.question.dragReorder")}
@@ -133,13 +150,22 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
             >
               <GripVertical className="size-4" />
             </button>
-            <QuestionTypeMenu
-              question={question}
-              settings={survey.settings}
-              onChange={(patch) => updateQuestion(question.id, patch)}
-            />
+            {collapsed ? (
+              <>
+                <TypeIcon role="img" aria-label={t(labelKey)} className="size-4 shrink-0" />
+                <span className="line-clamp-2 min-w-0 font-medium break-words text-foreground">
+                  <InlineText text={question.title} fallback={t("builder.question.untitled")} />
+                </span>
+              </>
+            ) : (
+              <QuestionTypeMenu
+                question={question}
+                settings={survey.settings}
+                onChange={(patch) => updateQuestion(question.id, patch)}
+              />
+            )}
             {hasLogic(question) && (
-              <Badge variant="outline" className="gap-1 font-normal">
+              <Badge variant="outline" className={cn("gap-1 font-normal", collapsed && "hidden sm:inline-flex")}>
                 <GitBranch className="size-3" />
                 {t("builder.question.conditional")}
               </Badge>
@@ -147,7 +173,7 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
             {peer && (
               <Badge
                 variant="outline"
-                className="gap-1 font-normal"
+                className={cn("gap-1 font-normal", collapsed && "hidden sm:inline-flex")}
                 style={{ borderColor: peer.color, color: peer.color }}
               >
                 {peer.name}
@@ -156,7 +182,7 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
               </Badge>
             )}
           </span>
-          <div className="flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1">
             <Button
               variant="ghost"
               size="icon"
@@ -175,10 +201,20 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
             >
               <ChevronDown className="size-4" />
             </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t(collapsed ? "builder.question.expand" : "builder.question.collapse")}
+              title={t(collapsed ? "builder.question.expand" : "builder.question.collapse")}
+              disabled={!onToggleCollapsed}
+              onClick={onToggleCollapsed}
+            >
+              {collapsed ? <ChevronsUpDown className="size-4" /> : <ChevronsDownUp className="size-4" />}
+            </Button>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div hidden={collapsed} className="flex items-center gap-2">
           {answerable && (
             <span
               className="text-base text-destructive"
@@ -247,7 +283,7 @@ export function QuestionCard({ question, index, total }: QuestionCardProps) {
         )}
       </CardHeader>
 
-      <CardContent className="grid gap-4">
+      <CardContent hidden={collapsed} className="grid gap-4">
         <Editor
           question={question}
           onChange={(patch) => updateQuestion(question.id, patch)}

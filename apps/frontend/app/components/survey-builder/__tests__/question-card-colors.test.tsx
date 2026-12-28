@@ -37,7 +37,7 @@ function setup(q: Question, surveyPalette?: string[]) {
     createdAt: "",
     updatedAt: "",
   };
-  render(<QuestionCard question={q} index={0} total={1} />);
+  render(<QuestionCard question={q} index={0} total={1} collapsed={false} onToggleCollapsed={vi.fn()} />);
 }
 
 function cloud(settings: Record<string, unknown>): Question {

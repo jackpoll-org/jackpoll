@@ -54,7 +54,7 @@ function survey(questions: Question[], sections: { id: string; title?: string }[
 }
 
 function pageOptions(q: Question) {
-  render(<QuestionCard question={q} index={0} total={1} />);
+  render(<QuestionCard question={q} index={0} total={1} collapsed={false} onToggleCollapsed={vi.fn()} />);
   return [...screen.getByRole("list", { name: "pages" }).querySelectorAll("li")].map((li) => [
     li.dataset.value,
     li.textContent,
@@ -97,7 +97,7 @@ describe("QuestionCard type menu", () => {
   function openMenu(q: Question, settings = {}) {
     mock.updateQuestion.mockClear();
     mock.survey = survey([q], [], settings);
-    render(<QuestionCard question={q} index={0} total={1} />);
+    render(<QuestionCard question={q} index={0} total={1} collapsed={false} onToggleCollapsed={vi.fn()} />);
     fireEvent.keyDown(screen.getByRole("button", { name: /builder.question.changeType/ }), { key: "Enter" });
   }
 
@@ -130,7 +130,7 @@ describe("QuestionCard type menu", () => {
   it("shows a plain label when there is nothing to switch to", () => {
     const choice: Question = { ...question(null), type: "multiple-choice", options: [] };
     mock.survey = survey([choice], [], { isQuiz: true, liveMode: true });
-    render(<QuestionCard question={choice} index={0} total={1} />);
+    render(<QuestionCard question={choice} index={0} total={1} collapsed={false} onToggleCollapsed={vi.fn()} />);
     expect(screen.getByText("qtype.multiple-choice")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /builder.question.changeType/ })).toBeNull();
   });
@@ -141,14 +141,14 @@ describe("QuestionCard live results switch", () => {
 
   it("shows the switch for a word cloud when only the combined word cloud is on", () => {
     mock.survey = survey([cloud], [], { postSubmitCombinedWordcloud: true });
-    render(<QuestionCard question={cloud} index={0} total={1} />);
+    render(<QuestionCard question={cloud} index={0} total={1} collapsed={false} onToggleCollapsed={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "builder.question.more" }));
     expect(screen.getByText("builder.showInLiveResults")).toBeTruthy();
   });
 
   it("hides the switch when neither live results nor the combined word cloud is on", () => {
     mock.survey = survey([cloud], [], {});
-    render(<QuestionCard question={cloud} index={0} total={1} />);
+    render(<QuestionCard question={cloud} index={0} total={1} collapsed={false} onToggleCollapsed={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "builder.question.more" }));
     expect(screen.queryByText("builder.showInLiveResults")).toBeNull();
   });
@@ -156,7 +156,7 @@ describe("QuestionCard live results switch", () => {
   it("hides the switch for other questions while the combined word cloud is on", () => {
     const choice: Question = { id: "c1", type: "multiple-choice", title: "Pick", required: false, order: 0, sectionId: null, options: [] };
     mock.survey = survey([choice], [], { showLiveResults: true, postSubmitCombinedWordcloud: true });
-    render(<QuestionCard question={choice} index={0} total={1} />);
+    render(<QuestionCard question={choice} index={0} total={1} collapsed={false} onToggleCollapsed={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "builder.question.more" }));
     expect(screen.queryByText("builder.showInLiveResults")).toBeNull();
   });
@@ -167,7 +167,7 @@ describe("QuestionCard live results switch", () => {
       settings: { resultChart: "wordcloud" },
     };
     mock.survey = survey([choice], [], { postSubmitCombinedWordcloud: true });
-    render(<QuestionCard question={choice} index={0} total={1} />);
+    render(<QuestionCard question={choice} index={0} total={1} collapsed={false} onToggleCollapsed={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "builder.question.more" }));
     expect(screen.getByText("builder.showInLiveResults")).toBeTruthy();
   });
@@ -178,7 +178,7 @@ describe("QuestionCard live results switch", () => {
       options: [{ id: "o1", label: "A" }], correctAnswers: ["o1"], settings: { resultChart: "wordcloud" },
     };
     mock.survey = survey([choice], [], { isQuiz: true, postSubmitCombinedWordcloud: true });
-    render(<QuestionCard question={choice} index={0} total={1} />);
+    render(<QuestionCard question={choice} index={0} total={1} collapsed={false} onToggleCollapsed={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "builder.question.more" }));
     expect(screen.queryByText("builder.showInLiveResults")).toBeNull();
   });

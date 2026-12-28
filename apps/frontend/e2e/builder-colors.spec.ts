@@ -1,13 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { MOCK_SURVEY } from "./mocks";
-
-const USER = {
-  id: "owner-1",
-  email: "e2e@example.com",
-  name: "E2E",
-  emailVerified: true,
-  createdAt: "2026-01-01T00:00:00Z",
-};
+import { routeBuilder, type Json } from "./builder-mocks";
 
 const SURVEY = {
   ...MOCK_SURVEY,
@@ -16,38 +9,9 @@ const SURVEY = {
   sections: [],
 };
 
-type Json = Record<string, unknown>;
-
-function envelope(data: unknown) {
-  return { status: 200, contentType: "application/json", body: JSON.stringify({ success: true, data, error: null }) };
-}
-
-async function routeBuilder(page: Page, saved: Json[]) {
-  await page.context().addCookies([
-    { name: "survey-auth-token", value: "e2e-token", domain: "localhost", path: "/" },
-    { name: "locale", value: "en", domain: "localhost", path: "/" },
-  ]);
-  await page.addInitScript((user) => {
-    localStorage.setItem("survey-auth-token", "e2e-token");
-    localStorage.setItem("survey-auth-user", JSON.stringify(user));
-  }, USER);
-  await page.route("**/api/**", (route) => {
-    const { pathname } = new URL(route.request().url());
-    const method = route.request().method();
-    if (pathname.endsWith("/auth/me")) return route.fulfill(envelope({ user: USER }));
-    if (pathname.endsWith(`/surveys/${SURVEY.id}`) && method === "PUT") {
-      const body = JSON.parse(route.request().postData() ?? "{}");
-      saved.push(body);
-      return route.fulfill(envelope({ ...SURVEY, ...body }));
-    }
-    if (pathname.endsWith(`/surveys/${SURVEY.id}`)) return route.fulfill(envelope(SURVEY));
-    return route.fulfill(envelope([]));
-  });
-}
-
 test("chooses word cloud colors in the builder before any results exist", async ({ page }) => {
   const saved: Json[] = [];
-  await routeBuilder(page, saved);
+  await routeBuilder(page, SURVEY, saved);
   await page.goto(`/surveys/${SURVEY.id}/edit`);
 
   await page.getByRole("button", { name: "Choose colors" }).click();
