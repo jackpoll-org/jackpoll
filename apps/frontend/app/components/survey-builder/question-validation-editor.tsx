@@ -16,6 +16,7 @@ import type {
 } from "@/app/types/survey";
 import {
   getValidationRules,
+  LETTERS_PATTERN,
   rulesForType,
   withValidationRules,
 } from "@/app/lib/survey/validation";
@@ -41,7 +42,7 @@ const PATTERN_PRESETS: { id: string; pattern: string; labelKey: TranslationKey }
   { id: "phone", pattern: "^\\+?[0-9\\s\\-()]{7,}$", labelKey: "qvalid.preset.phone" },
   { id: "url", pattern: "^https?:\\/\\/.+$", labelKey: "qvalid.preset.url" },
   { id: "numbersOnly", pattern: "^[0-9]+$", labelKey: "qvalid.preset.numbersOnly" },
-  { id: "lettersOnly", pattern: "^[A-Za-z]+$", labelKey: "qvalid.preset.lettersOnly" },
+  { id: "lettersOnly", pattern: LETTERS_PATTERN, labelKey: "qvalid.preset.lettersOnly" },
 ];
 
 function presetForPattern(pattern: string): string {

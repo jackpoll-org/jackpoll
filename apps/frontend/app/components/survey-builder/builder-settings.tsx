@@ -414,7 +414,7 @@ export function BuilderSettings() {
             placeholder={t("builder.settings.confirmationPlaceholder")}
           />
           <p className="text-xs text-muted-foreground">
-            {t("builder.settings.confirmationHelp")}
+            {t("builder.settings.confirmationHelp")} {t("qedit.content.markdownHelp")}
           </p>
         </div>
 

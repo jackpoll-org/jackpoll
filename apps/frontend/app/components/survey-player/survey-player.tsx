@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react
 import Link from "next/link";
 import { toast } from "sonner";
 import { Check, CheckCircle2 } from "lucide-react";
+import { RichText } from "@/app/components/common/rich-text";
 import { InlineText } from "@/app/components/common/inline-text";
 import { Button } from "@/app/components/ui/button";
 import { Checkbox } from "@/app/components/ui/checkbox";
@@ -1186,7 +1187,10 @@ function ConfirmationScreen({
           ) : (
             <>
               <CheckCircle2 className="size-12 text-primary" />
-              <p className="text-lg font-medium">{message}</p>
+              <RichText
+                markdown={message}
+                className="w-full text-lg font-medium [&_:is(ul,ol,blockquote)]:mx-auto [&_:is(ul,ol,blockquote)]:w-fit [&_:is(ul,ol,blockquote)]:text-left [&_h3]:text-2xl [&_h4]:text-xl [&_h5]:text-lg"
+              />
             </>
           )}
 

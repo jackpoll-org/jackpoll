@@ -31,10 +31,18 @@ export function rulesForType(type: QuestionType): ValidationRuleType[] {
   }
 }
 
+/** "Letters only", including umlauts and other accented Latin letters. */
+export const LETTERS_PATTERN = "^[A-Za-zÀ-ÖØ-öø-ɏḀ-ỿ]+$";
+/** What the "Letters only" preset stored before; saved surveys still contain it. */
+const LEGACY_LETTERS_PATTERN = "^[A-Za-z]+$";
+
 /** Read the validation rules stored in a question's settings JSON. */
 export function getValidationRules(question: Question): ValidationRule[] {
   const raw = question.settings?.validation;
-  return Array.isArray(raw) ? (raw as ValidationRule[]) : [];
+  if (!Array.isArray(raw)) return [];
+  return (raw as ValidationRule[]).map((rule) =>
+    rule.pattern === LEGACY_LETTERS_PATTERN ? { ...rule, pattern: LETTERS_PATTERN } : rule,
+  );
 }
 
 /** Produce a settings patch that stores the given validation rules. */

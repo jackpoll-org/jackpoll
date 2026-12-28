@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   getValidationRules,
+  LETTERS_PATTERN,
   rulesForType,
   validateAnswer,
   withValidationRules,
@@ -146,6 +147,18 @@ describe("slider answers", () => {
 
   it("flags a missing slider answer when required", () => {
     expect(validateAnswer(slider, undefined)).toBe("This question is required.");
+  });
+});
+
+describe("letters only", () => {
+  it.each([LETTERS_PATTERN, "^[A-Za-z]+$"])("accepts umlauts and accents but nothing else with %s", (pattern) => {
+    const question = q({ settings: withValidationRules(q({}), [{ type: "pattern", pattern }]) });
+    for (const name of ["Mueller", "Jörg", "Änne", "Übü", "Strauß", "STRAUẞ", "Zoé", "Yağmur", "Łukasz"]) {
+      expect(validateAnswer(question, name), name).toBeNull();
+    }
+    for (const other of ["Jörg2", "Jörg!", "a×b", "a÷b", "Jörg Müller"]) {
+      expect(validateAnswer(question, other), other).toBe("Invalid format.");
+    }
   });
 });
 
