@@ -3,6 +3,7 @@
 import { storesResponses } from "@/app/lib/survey/response-storage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { Label } from "@/app/components/ui/label";
+import { Textarea } from "@/app/components/ui/textarea";
 import { Switch } from "@/app/components/ui/switch";
 import {
   Select,
@@ -70,19 +71,32 @@ export function NotificationsCard() {
         </div>
 
         {receipts && (
-          <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-            <p className="mb-1 font-medium text-foreground">{t("builder.notify.receiptPreview")}</p>
-            <p>
-              {t("builder.notify.receiptSubject", {
-                title: survey.title || t("builder.untitledSurvey"),
-              })}
+          <div className="grid min-w-0 gap-2">
+            <Label htmlFor="receipt-message">{t("builder.notify.receiptMessage")}</Label>
+            <Textarea
+              id="receipt-message"
+              value={settings.receiptMessage ?? ""}
+              maxLength={5000}
+              onChange={(e) => updateSettings({ receiptMessage: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("builder.notify.receiptMessageHelp")}
             </p>
-            <p className="mt-1">
-              {t("builder.notify.receiptBody", {
-                title: survey.title || t("builder.untitledSurvey"),
-              })}
-              {survey.settings.isQuiz && t("builder.notify.receiptScore")}
-            </p>
+            <div className="min-w-0 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
+              <p className="mb-1 font-medium text-foreground">{t("builder.notify.receiptPreview")}</p>
+              <p>
+                {t("builder.notify.receiptSubject", {
+                  title: survey.title || t("builder.untitledSurvey"),
+                })}
+              </p>
+              <p className="mt-1 whitespace-pre-wrap wrap-anywhere">
+                {settings.receiptMessage?.trim() ||
+                  t("builder.notify.receiptBody", {
+                    title: survey.title || t("builder.untitledSurvey"),
+                  })}
+              </p>
+              {settings.isQuiz && <p className="mt-1">{t("builder.notify.receiptScore").trim()}</p>}
+            </div>
           </div>
         )}
       </CardContent>

@@ -51,6 +51,9 @@ public class SurveySettings {
     public Integer passingScore;
     public String showCorrectAnswers; // "after-submission" | "immediately" (both score only) | "with-answers" | "never"
 
+    public static final String RECEIPT_MESSAGE_KEY = "receiptMessage";
+    public static final int MAX_RECEIPT_MESSAGE = 5000;
+
     public static final String REVEAL_ANSWER_KEY = "with-answers";
 
     public static boolean revealsAnswerKey(SurveySettings settings) {
@@ -72,6 +75,7 @@ public class SurveySettings {
     public String ownerNotify;
     /** Offer respondents an optional emailed receipt. */
     public boolean respondentReceipts;
+    public String receiptMessage;
 
     // Edit after submission (issue #40)
     /** Allow respondents to edit their response via a private link. */

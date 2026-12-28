@@ -162,6 +162,7 @@ export interface SurveySettings {
   // Email notifications (issue #24) — default off.
   ownerNotify?: "off" | "each" | "daily";
   respondentReceipts?: boolean;
+  receiptMessage?: string | null;
   // Edit after submission (issue #40) — default off.
   allowEditResponses?: boolean;
   // Conversational layout (issue #82) — one question per screen.

@@ -20,7 +20,7 @@ import { Spinner } from "@/app/components/ui/spinner";
 import { Badge } from "@/app/components/ui/badge";
 import { getQuestionTypeDefinition } from "@/app/components/question-types/registry";
 import { useHasResponded, useSubmitResponse } from "@/app/hooks/survey";
-import { validateAnswer, type AnswerValue } from "@/app/lib/survey/validation";
+import { answeredEmail, validateAnswer, type AnswerValue } from "@/app/lib/survey/validation";
 import { isQuestionVisible } from "@/app/lib/survey/logic";
 import { buildPages } from "@/app/lib/survey/pagination";
 import { computeProgress } from "@/app/lib/survey/progress";
@@ -253,6 +253,10 @@ export function SurveyPlayer({
   const currentPageIndex = Math.min(page, Math.max(0, pageCount - 1));
   const currentPage = pages[currentPageIndex];
   const isLastPage = currentPageIndex >= pageCount - 1;
+  const suggestedEmail =
+    offerReceipt && isLastPage
+      ? answeredEmail(buildPages(baseSurvey, answers).flatMap((p) => p.questions), answers)
+      : "";
   const [wordDrafts, setWordDrafts] = useState<Record<string, string>>({});
   const [sentWords, setSentWords] = useState<Record<string, string[]>>({});
   const [sendingWord, setSendingWord] = useState(false);
@@ -378,6 +382,7 @@ export function SurveyPlayer({
           setSentWords({});
           setWordDrafts({});
           setErrors({});
+          setReceiptEmail("");
           setPage(0);
           clearLocalDraft(draftKey);
         }}
@@ -620,7 +625,7 @@ export function SurveyPlayer({
       respondentToken: requireToken ? respondentToken.trim() || undefined : undefined,
       // The receipt is written in the language the form was answered in — the
       // respondent has no account we could look one up from.
-      locale,
+      locale: contentLang ?? locale,
       shownQuestionIds: visible.map((q) => q.id),
       runId,
     };
@@ -1039,6 +1044,17 @@ export function SurveyPlayer({
             placeholder={t("receipt.placeholder")}
             className="rounded-md border bg-background px-3 py-2 text-sm"
           />
+          {suggestedEmail && suggestedEmail !== receiptEmail.trim() && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-auto justify-self-start py-1.5 whitespace-normal wrap-anywhere"
+              onClick={() => setReceiptEmail(suggestedEmail)}
+            >
+              {t("receipt.use", { email: suggestedEmail })}
+            </Button>
+          )}
           <p className="text-xs text-muted-foreground">{t("receipt.note")}</p>
         </div>
       )}

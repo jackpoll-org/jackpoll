@@ -137,6 +137,15 @@ public class SurveyService {
         return mapper.toDto(survey);
     }
 
+    private static void ensureReceiptTranslationsFit(UpdateSurveyRequest req) {
+        if (req.i18n() != null && req.i18n().values().stream().filter(java.util.Objects::nonNull)
+            .map(fields -> fields.get(SurveySettings.RECEIPT_MESSAGE_KEY))
+            .anyMatch(text -> text != null && text.length() > SurveySettings.MAX_RECEIPT_MESSAGE)) {
+            throw new IllegalArgumentException("The confirmation email text can have at most "
+                + SurveySettings.MAX_RECEIPT_MESSAGE + " characters.");
+        }
+    }
+
     /** Apply an edit; owner-only settings (owner name on link previews, data
      *  retention) keep their values when a collaborator or edit link sends it,
      *  and an edit link, which carries no right to read responses, can't change
@@ -148,6 +157,7 @@ public class SurveyService {
         if (req.status() == SurveyStatus.PUBLISHED) {
             ensurePublishable(req);
         }
+        ensureReceiptTranslationsFit(req);
         var previous = survey.settings;
         var scoringBefore = scoringSignature(survey);
         var palettesBefore = colorPalettes(survey);

@@ -15,6 +15,7 @@ import type {
   ValidationRuleType,
 } from "@/app/types/survey";
 import {
+  EMAIL_PATTERN,
   getValidationRules,
   LETTERS_PATTERN,
   rulesForType,
@@ -38,7 +39,7 @@ const NUMERIC_LABEL_KEY: Partial<Record<ValidationRuleType, TranslationKey>> = {
 /** Common patterns respondents ask for most often, so authors rarely need to
  *  hand-write a regex (issue #). "custom" leaves the field as free text. */
 const PATTERN_PRESETS: { id: string; pattern: string; labelKey: TranslationKey }[] = [
-  { id: "email", pattern: "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", labelKey: "qvalid.preset.email" },
+  { id: "email", pattern: EMAIL_PATTERN, labelKey: "qvalid.preset.email" },
   { id: "phone", pattern: "^\\+?[0-9\\s\\-()]{7,}$", labelKey: "qvalid.preset.phone" },
   { id: "url", pattern: "^https?:\\/\\/.+$", labelKey: "qvalid.preset.url" },
   { id: "numbersOnly", pattern: "^[0-9]+$", labelKey: "qvalid.preset.numbersOnly" },

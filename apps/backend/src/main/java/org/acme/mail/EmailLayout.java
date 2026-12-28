@@ -86,7 +86,7 @@ public final class EmailLayout {
             if (blank(value)) return this;
             return block(
                 "<p style=\"margin:0 0 16px;font-size:15px;line-height:24px;color:"
-                    + FOREGROUND + ";\">" + esc(value) + "</p>",
+                    + FOREGROUND + ";\">" + esc(value).replace("\n", "<br>") + "</p>",
                 value);
         }
 

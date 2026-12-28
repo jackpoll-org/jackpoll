@@ -69,7 +69,7 @@ public class SurveyMapper {
             s.sortPosition,
             s.languages != null ? s.languages : java.util.List.of(),
             s.defaultLanguage,
-            s.i18n,
+            includeAnswers ? s.i18n : publicI18n(s.i18n),
             s.createdAt != null ? s.createdAt.toString() : null,
             s.updatedAt != null ? s.updatedAt.toString() : null,
             null,
@@ -81,6 +81,17 @@ public class SurveyMapper {
     private String ownerName(String ownerId) {
         User owner = User.findById(ownerId);
         return owner != null ? owner.name : null;
+    }
+
+    private static Map<String, Map<String, String>> publicI18n(Map<String, Map<String, String>> i18n) {
+        if (i18n == null) return null;
+        var out = new java.util.LinkedHashMap<String, Map<String, String>>();
+        i18n.forEach((locale, fields) -> {
+            var kept = fields == null ? null : new java.util.LinkedHashMap<>(fields);
+            if (kept != null) kept.remove(SurveySettings.RECEIPT_MESSAGE_KEY);
+            out.put(locale, kept);
+        });
+        return out;
     }
 
     private SurveySettingsDto toSettingsDto(Survey survey, boolean includeAnswers) {
@@ -151,7 +162,8 @@ public class SurveyMapper {
             s.shuffleOptions,
             s.showGradingScale,
             s.livePages,
-            toQuestionPoolDtos(survey)
+            toQuestionPoolDtos(survey),
+            includeAnswers ? s.receiptMessage : null
         );
     }
 
@@ -388,6 +400,7 @@ public class SurveyMapper {
         s.requireCaptcha = d.requireCaptcha();
         s.ownerNotify = d.ownerNotify();
         s.respondentReceipts = d.respondentReceipts();
+        s.receiptMessage = d.receiptMessage() == null || d.receiptMessage().isBlank() ? null : d.receiptMessage();
         s.allowEditResponses = d.allowEditResponses();
         s.conversational = d.conversational();
         s.outcomes = d.outcomes() == null ? null : d.outcomes().stream()

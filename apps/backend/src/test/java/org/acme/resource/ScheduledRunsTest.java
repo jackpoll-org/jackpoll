@@ -780,6 +780,21 @@ class ScheduledRunsTest {
 
     @Test
     @TestSecurity(user = OWNER)
+    void anOpenRunNeverExposesTheConfirmationEmailText() {
+        String id = survey("{\"respondentReceipts\":true,\"receiptMessage\":\"secret-room\"}", question("%p", "Q", "a", "b"));
+        run(id, "Now", hoursFromNow(-1), hoursFromNow(1));
+
+        for (int i = 0; i < 2; i++) {
+            given().when().get(PUBLIC + "/" + id)
+                .then().statusCode(200)
+                .body("data.questions", hasSize(1))
+                .body("data.settings.respondentReceipts", is(true))
+                .body("data.settings.receiptMessage", nullValue());
+        }
+    }
+
+    @Test
+    @TestSecurity(user = OWNER)
     void concurrentRunCreationRespectsTheCap() throws Exception {
         String id = survey("{}", question("%p", "Q", "a", "b"));
         QuarkusTransaction.requiringNew().run(() -> {

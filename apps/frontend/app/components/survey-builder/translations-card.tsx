@@ -53,6 +53,14 @@ function collectFields(survey: Survey, t: TranslateFn): Field[] {
     t("builder.i18n.field.confirmationMessage"),
     true,
   );
+  if (survey.settings.respondentReceipts) {
+    push(
+      fieldKeys.receiptMessage,
+      survey.settings.receiptMessage ?? undefined,
+      t("builder.i18n.field.receiptMessage"),
+      true,
+    );
+  }
   for (const b of survey.settings.completionButtons ?? []) {
     push(fieldKeys.completionButtonLabel(b.id), b.label, t("builder.i18n.field.completionButton"));
   }
@@ -192,6 +200,7 @@ export function TranslationsCard() {
                   {field.multiline ? (
                     <Textarea
                       value={value}
+                      maxLength={field.key === fieldKeys.receiptMessage ? 5000 : undefined}
                       placeholder={field.canonical}
                       onChange={(e) => setTranslation(editLang, field.key, e.target.value)}
                     />

@@ -100,14 +100,15 @@ public class EmailService {
      * was answered in.
      */
     public void sendReceipt(String toEmail, String surveyTitle, boolean isQuiz,
-                            Integer score, Integer maxScore, String locale, String runLabel) {
+                            Integer score, Integer maxScore, String locale, String runLabel, String message) {
         if (blank(toEmail)) return;
         String lang = MailCopy.normalize(locale);
         String title = safeTitle(surveyTitle, lang);
         var builder = layout(lang)
             .preheader(COPY.t(lang, "receipt.preheader", title))
             .heading(COPY.t(lang, "receipt.heading"))
-            .paragraph(COPY.t(lang, "receipt.body", title));
+            .muted(blank(message) ? null : COPY.t(lang, "receipt.from.owner"))
+            .paragraph(blank(message) ? COPY.t(lang, "receipt.body", title) : message);
         if (!blank(runLabel)) {
             builder.row(COPY.t(lang, "receipt.run"), runLabel);
         }
@@ -115,7 +116,8 @@ public class EmailService {
             builder.row(COPY.t(lang, "receipt.score"),
                 maxScore != null ? score + " / " + maxScore : String.valueOf(score));
         }
-        var mail = builder.footerNote(COPY.t(lang, "receipt.footer")).build();
+        var mail = builder.footerNote(blank(message)
+            ? COPY.t(lang, "receipt.footer") : COPY.t(lang, "receipt.footer.custom", title)).build();
         mailer.send(toEmail, COPY.t(lang, "receipt.subject", title), mail);
     }
 

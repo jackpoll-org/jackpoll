@@ -102,6 +102,7 @@ public class BrandedMailer {
     }
 
     private String subject(String rawSubject) {
-        return subjectPrefix.isBlank() ? rawSubject : subjectPrefix + " " + rawSubject;
+        String subject = rawSubject.replaceAll("\\p{Cntrl}+", " ");
+        return subjectPrefix.isBlank() ? subject : subjectPrefix + " " + subject;
     }
 }

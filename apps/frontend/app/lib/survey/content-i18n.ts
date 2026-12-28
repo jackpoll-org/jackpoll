@@ -13,6 +13,7 @@ export const fieldKeys = {
   surveyTitle: "title",
   surveyDescription: "description",
   confirmationMessage: "confirmationMessage",
+  receiptMessage: "receiptMessage",
   submitAnotherLabel: "submitAnotherLabel",
   completionButtonLabel: (id: string) => `completionButton:${id}:label`,
   questionTitle: (id: string) => `question:${id}:title`,

@@ -156,7 +156,8 @@ public final class SurveyDtos {
         boolean shuffleOptions,
         boolean showGradingScale,
         boolean livePages,
-        @Size(max = MAX_SECTIONS + 1) java.util.List<@NotNull @Valid QuestionPoolDto> questionPools
+        @Size(max = MAX_SECTIONS + 1) java.util.List<@NotNull @Valid QuestionPoolDto> questionPools,
+        @Size(max = org.acme.entity.SurveySettings.MAX_RECEIPT_MESSAGE) String receiptMessage
     ) {
         public SurveySettingsDto withoutContent() {
             return new SurveySettingsDto(allowMultipleResponses, null, null, showProgressBar, shuffleQuestions,
@@ -168,7 +169,7 @@ public final class SurveyDtos {
                 liveQuestionSeconds, liveHideQuestionOnDevices, null, null, colorPalette, ogShowTitle,
                 ogShowDescription, ogShowOwner, ogShowQuestion, ogStyle, null, studentResults, resultsReleased,
                 disableSaveLater, doNotStoreResponses, null, hideSubmitAnother, null, postSubmitCombinedWordcloud,
-                shuffleOptions, showGradingScale, livePages, null);
+                shuffleOptions, showGradingScale, livePages, null, null);
         }
     }
 

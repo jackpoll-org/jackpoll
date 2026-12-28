@@ -144,8 +144,12 @@ public class ResponseService {
     boolean mailAsync;
 
     @org.eclipse.microprofile.config.inject.ConfigProperty(
-        name = "survey.receipt.per-survey-hourly", defaultValue = "50")
+        name = "survey.receipt.per-survey-hourly", defaultValue = "300")
     int receiptsPerSurveyHourly;
+
+    @org.eclipse.microprofile.config.inject.ConfigProperty(
+        name = "survey.receipt.per-owner-daily", defaultValue = "1000")
+    int receiptsPerOwnerDaily;
 
     /** Daemon pool so background email sends never keep the JVM alive. */
     private static final java.util.concurrent.ExecutorService MAIL_EXECUTOR =
@@ -469,13 +473,22 @@ public class ResponseService {
     }
 
     /** Receipts go to an address the respondent types in, so they get a small
-     *  budget per recipient, per sender and per survey, spent only when the survey sends receipts. */
+     *  budget per recipient, per sender, per survey and per owner, spent only when the survey sends receipts. */
     private boolean receiptAllowed(Survey survey, String email, String clientIp) {
         if (survey.settings == null || !survey.settings.respondentReceipts
             || email == null || email.isBlank()) return false;
         return rateLimiter.allow("receipt|to|" + email.trim().toLowerCase(), 3, 3600)
-            && rateLimiter.allow("receipt|ip|" + ClientIp.bucket(clientIp), 10, 3600)
-            && rateLimiter.allow("receipt|survey|" + survey.id, receiptsPerSurveyHourly, 3600);
+            && rateLimiter.allow("receipt|ip|" + ClientIp.bucket(clientIp), 60, 3600)
+            && rateLimiter.allow("receipt|survey|" + survey.id, receiptsPerSurveyHourly, 3600)
+            && rateLimiter.allow("receipt|owner|" + survey.ownerId, receiptsPerOwnerDaily, 86400);
+    }
+
+    private static String receiptMessage(Survey survey, String locale) {
+        var translations = locale != null && survey.languages != null && survey.languages.contains(locale)
+            && !locale.equals(survey.defaultLanguage) && survey.i18n != null ? survey.i18n.get(locale) : null;
+        var translated = translations == null ? null : translations.get(SurveySettings.RECEIPT_MESSAGE_KEY);
+        return translated == null || translated.isBlank() || survey.settings.receiptMessage == null
+            ? survey.settings.receiptMessage : translated;
     }
 
     /** Fire owner notification + respondent receipt without blocking submit. */
@@ -508,6 +521,7 @@ public class ResponseService {
         String receiptLocale = respondentLocale != null && !respondentLocale.isBlank()
             ? respondentLocale
             : (owner == null ? null : owner.locale);
+        String receiptMessage = receiptMessage(survey, receiptLocale);
 
         Runnable task = () -> {
             if (ownerEmail != null) {
@@ -515,7 +529,7 @@ public class ResponseService {
             }
             if (wantReceipt) {
                 emailService.sendReceipt(
-                    respondentEmail, title, isQuiz, score, maxScore, receiptLocale, runLabel);
+                    respondentEmail, title, isQuiz, score, maxScore, receiptLocale, runLabel, receiptMessage);
             }
         };
 

@@ -31,6 +31,7 @@ export function rulesForType(type: QuestionType): ValidationRuleType[] {
   }
 }
 
+export const EMAIL_PATTERN = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
 /** "Letters only", including umlauts and other accented Latin letters. */
 export const LETTERS_PATTERN = "^[A-Za-zÀ-ÖØ-öø-ɏḀ-ỿ]+$";
 /** What the "Letters only" preset stored before; saved surveys still contain it. */
@@ -43,6 +44,20 @@ export function getValidationRules(question: Question): ValidationRule[] {
   return (raw as ValidationRule[]).map((rule) =>
     rule.pattern === LEGACY_LETTERS_PATTERN ? { ...rule, pattern: LETTERS_PATTERN } : rule,
   );
+}
+
+export function answeredEmail(
+  questions: Question[],
+  answers: Record<string, AnswerValue>,
+): string {
+  for (const question of questions) {
+    if (!getValidationRules(question).some((rule) => rule.pattern === EMAIL_PATTERN)) continue;
+    const answer = answers[question.id];
+    if (typeof answer !== "string") continue;
+    const email = answer.trim();
+    if (new RegExp(EMAIL_PATTERN).test(email) && !/[<>,;]|(^|[.@])\.|\.(@|$)/.test(email)) return email;
+  }
+  return "";
 }
 
 /** Produce a settings patch that stores the given validation rules. */

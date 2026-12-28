@@ -422,6 +422,9 @@ export const en = {
   "builder.notify.ownerHelp":
     "Emails go to your account address. Every notification includes an unsubscribe link.",
   "builder.notify.receipts": "Offer respondents an emailed receipt",
+  "builder.notify.receiptMessage": "Text of the email",
+  "builder.notify.receiptMessageHelp":
+    "Leave empty to use the default text. For links, write out the full address. Survey visitors can't see this text; it is only sent by email. If a short-answer question uses the validation pattern “Email address”, respondents can take that address over with one click.",
   "builder.notify.receiptPreview": "Receipt preview",
   "builder.notify.receiptSubject": "Subject: [Jackpoll] Your response to “{title}”",
   "builder.notify.receiptBody":
@@ -438,6 +441,7 @@ export const en = {
   "builder.i18n.field.surveyTitle": "Survey title",
   "builder.i18n.field.surveyDescription": "Survey description",
   "builder.i18n.field.confirmationMessage": "Confirmation message",
+  "builder.i18n.field.receiptMessage": "Email confirmation text",
   "builder.i18n.field.completionButton": "Completion button",
   "builder.i18n.field.submitAnotherLabel": "\"Submit another response\" label",
   "builder.i18n.field.page": "Page: {title}",
@@ -1472,8 +1476,9 @@ export const en = {
   // ── Email receipt (issue #24) ────────────────────────────────────
   "receipt.label": "Email me a receipt (optional)",
   "receipt.placeholder": "you@example.com",
+  "receipt.use": "Use {email}",
   "receipt.note":
-    "Optional. By entering your email you consent to it being used only to send you a copy of your response.",
+    "Optional. By entering your email you consent to it being used only to send you this confirmation.",
 
   // ── Join (access code) ───────────────────────────────────────────
   "join.title": "Enter access code",
@@ -1977,6 +1982,9 @@ export const de: Partial<Record<TranslationKey, string>> = {
   "builder.notify.ownerHelp":
     "E-Mails gehen an deine Kontoadresse. Jede Benachrichtigung enthält einen Abmeldelink.",
   "builder.notify.receipts": "Teilnehmenden eine E-Mail-Bestätigung anbieten",
+  "builder.notify.receiptMessage": "Text der E-Mail",
+  "builder.notify.receiptMessageHelp":
+    "Leer lassen für den Standardtext. Links bitte als vollständige Adresse schreiben. Der Text steht nur in der E-Mail und ist in der Umfrage nicht zu sehen. Hat eine Kurzantwort-Frage bei der Validierung das Muster „E-Mail-Adresse“, können Teilnehmende diese Adresse mit einem Klick übernehmen.",
   "builder.notify.receiptPreview": "Vorschau der Bestätigung",
   "builder.notify.receiptSubject": "Betreff: [Jackpoll] Deine Antwort auf „{title}“",
   "builder.notify.receiptBody":
@@ -1993,6 +2001,7 @@ export const de: Partial<Record<TranslationKey, string>> = {
   "builder.i18n.field.surveyTitle": "Umfragetitel",
   "builder.i18n.field.surveyDescription": "Umfragebeschreibung",
   "builder.i18n.field.confirmationMessage": "Bestätigungsnachricht",
+  "builder.i18n.field.receiptMessage": "Text der E-Mail-Bestätigung",
   "builder.i18n.field.completionButton": "Button nach dem Absenden",
   "builder.i18n.field.submitAnotherLabel": "Text für \"Weitere Antwort senden\"",
   "builder.i18n.field.page": "Seite: {title}",
@@ -3023,10 +3032,11 @@ export const de: Partial<Record<TranslationKey, string>> = {
 
   "spam.captchaRequired": "Bitte zuerst die Verifizierung abschließen.",
 
-  "receipt.label": "Beleg per E-Mail senden (optional)",
+  "receipt.label": "Bestätigung per E-Mail erhalten (optional)",
   "receipt.placeholder": "du@beispiel.de",
+  "receipt.use": "{email} verwenden",
   "receipt.note":
-    "Optional. Mit Eingabe deiner E-Mail-Adresse willigst du ein, dass sie nur zum Versand einer Kopie deiner Antwort verwendet wird.",
+    "Optional. Mit Eingabe deiner E-Mail-Adresse willigst du ein, dass sie nur zum Versand dieser Bestätigung verwendet wird.",
 
   "join.title": "Zugangscode eingeben",
   "join.label": "Zugangscode",
@@ -3524,6 +3534,9 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   "builder.notify.ownerHelp":
     "Les e-mails sont envoyés à l’adresse de votre compte. Chaque notification contient un lien de désabonnement.",
   "builder.notify.receipts": "Proposer aux répondants un accusé de réception par e-mail",
+  "builder.notify.receiptMessage": "Texte de l’e-mail",
+  "builder.notify.receiptMessageHelp":
+    "Laissez vide pour utiliser le texte par défaut. Écrivez les liens avec leur adresse complète. Ce texte n’est envoyé que par e-mail et n’est pas visible dans le sondage. Si une question « Réponse courte » utilise le format « Adresse e-mail » sous Validation, les répondants peuvent reprendre cette adresse en un clic.",
   "builder.notify.receiptPreview": "Aperçu de l’accusé de réception",
   "builder.notify.receiptSubject": "Objet : [Jackpoll] Votre réponse à « {title} »",
   "builder.notify.receiptBody":
@@ -3540,6 +3553,7 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   "builder.i18n.field.surveyTitle": "Titre du sondage",
   "builder.i18n.field.surveyDescription": "Description du sondage",
   "builder.i18n.field.confirmationMessage": "Message de confirmation",
+  "builder.i18n.field.receiptMessage": "Texte de l’e-mail de confirmation",
   "builder.i18n.field.completionButton": "Bouton de fin",
   "builder.i18n.field.submitAnotherLabel": "Libellé « Envoyer une autre réponse »",
   "builder.i18n.field.page": "Page : {title}",
@@ -4572,8 +4586,9 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   // ── Email receipt (issue #24) ────────────────────────────────────
   "receipt.label": "Recevoir un accusé de réception par e-mail (facultatif)",
   "receipt.placeholder": "vous@exemple.com",
+  "receipt.use": "Utiliser {email}",
   "receipt.note":
-    "Facultatif. En saisissant votre adresse e-mail, vous acceptez qu’elle soit utilisée uniquement pour vous envoyer une copie de votre réponse.",
+    "Facultatif. En saisissant votre adresse e-mail, vous acceptez qu’elle soit utilisée uniquement pour vous envoyer cette confirmation.",
 
   // ── Join (access code) ───────────────────────────────────────────
   "join.title": "Saisir le code d’accès",
