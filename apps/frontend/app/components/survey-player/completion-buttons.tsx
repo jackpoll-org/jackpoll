@@ -12,10 +12,12 @@ export function CompletionButtons({
   buttons,
   allowRestart,
   onRestart,
+  preview = false,
 }: {
   buttons: CompletionButton[] | null | undefined;
   allowRestart: boolean;
   onRestart: () => void;
+  preview?: boolean;
 }) {
   const { t } = useTranslation();
   const [closeBlocked, setCloseBlocked] = useState(false);
@@ -30,7 +32,7 @@ export function CompletionButtons({
   if (visible.length === 0) return null;
 
   function closeTab() {
-    window.close();
+    if (!preview) window.close();
     setTimeout(() => {
       if (!window.closed) setCloseBlocked(true);
     }, CLOSE_CHECK_MS);
@@ -40,7 +42,7 @@ export function CompletionButtons({
     <div data-testid="completion-buttons" className="flex w-full max-w-xs flex-col gap-2">
       {visible.map((b) => {
         if (b.action === "url") {
-          const newTab = b.newTab || embedded;
+          const newTab = b.newTab || embedded || preview;
           return (
             <Button key={b.id} variant="outline" asChild>
               <a

@@ -1,12 +1,13 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { Input } from "@/app/components/ui/input";
 import { Label } from "@/app/components/ui/label";
 import { Textarea } from "@/app/components/ui/textarea";
 import { Switch } from "@/app/components/ui/switch";
 import { OutcomesEditor } from "./outcomes-editor";
 import { GradingSettings } from "./grading-settings";
+import { ConfirmationPreview } from "./confirmation-preview";
 import { CompletionButtonsEditor } from "./completion-buttons-editor";
 import {
   Select,
@@ -401,6 +402,9 @@ export function BuilderSettings() {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">{t("builder.settings.afterSubmissionTitle")}</CardTitle>
+        <CardAction>
+          <ConfirmationPreview />
+        </CardAction>
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="grid gap-2">

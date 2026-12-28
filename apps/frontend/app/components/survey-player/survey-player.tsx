@@ -1110,7 +1110,7 @@ function IdentityField({
 }
 
 /** Post-submission confirmation (#9) with quiz score when applicable (#10). */
-function ConfirmationScreen({
+export function ConfirmationScreen({
   survey,
   result,
   answers,
@@ -1237,6 +1237,7 @@ function ConfirmationScreen({
             buttons={survey.settings.completionButtons}
             allowRestart={allowAnother}
             onRestart={onReset}
+            preview={preview}
           />
 
           <div className="flex flex-wrap justify-center gap-2">
