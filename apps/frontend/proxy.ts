@@ -23,7 +23,6 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/api") ||
     pathname.startsWith("/images") ||
     pathname.startsWith("/icons") ||
-    pathname.startsWith("/badges") ||
     pathname.startsWith("/locales") ||
     // App Links / Universal Links association files must be publicly reachable
     // (and never redirected) for OS verification (#71).

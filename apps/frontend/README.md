@@ -8,12 +8,6 @@
 </p>
 
 <p align="center">
-  <img src="docs/badges/gdpr-ready.svg" alt="GDPR ready" />
-  &nbsp;
-  <img src="docs/badges/dsgvo-konform.svg" alt="DSGVO konform" />
-</p>
-
-<p align="center">
   <b>Ein Open-Source-System zum Erstellen, Teilen und Auswerten von Umfragen und Quizzen.</b>
 </p>
 

@@ -70,7 +70,6 @@ export const en = {
   "legal.privacy": "Privacy",
   "legal.terms": "Terms of Use",
   "legal.cookies": "Cookies",
-  "legal.badgeAlt": "GDPR compliant",
   "privacy.respondentInfo":
     "Your answers are sent to the survey creator. A hashed device identifier may be stored to prevent spam. See the",
   "privacy.consentLabel": "I agree to my answers being processed for this survey.",
@@ -1625,7 +1624,6 @@ export const de: Partial<Record<TranslationKey, string>> = {
   "legal.privacy": "Datenschutz",
   "legal.terms": "Nutzungsbedingungen",
   "legal.cookies": "Cookies",
-  "legal.badgeAlt": "DSGVO-konform",
   "privacy.respondentInfo":
     "Deine Antworten werden an die Ersteller:in der Umfrage übermittelt. Zur Spam-Abwehr kann eine gehashte Gerätekennung gespeichert werden. Siehe die",
   "privacy.consentLabel":
@@ -3183,7 +3181,6 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   "legal.privacy": "Confidentialité",
   "legal.terms": "Conditions d’utilisation",
   "legal.cookies": "Cookies",
-  "legal.badgeAlt": "Conforme au RGPD",
   "privacy.respondentInfo":
     "Vos réponses sont transmises au créateur du sondage. Un identifiant d’appareil haché peut être conservé pour prévenir le spam. Voir :",
   "privacy.consentLabel": "J’accepte que mes réponses soient traitées dans le cadre de ce sondage.",
