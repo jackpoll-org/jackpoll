@@ -160,7 +160,7 @@ class EmailNotificationTest {
                 .then().statusCode(201);
         }
         var en = mailbox.getMailsSentTo("text-en@test.local").get(0);
-        assertTrue(en.getHtml().contains("See {you} &amp; &lt;b&gt;me&lt;/b&gt;<br>https://example.org/secret-en"));
+        assertTrue(en.getHtml().contains("See {you} &amp; &lt;b&gt;me&lt;/b&gt;<br><a href=\"https://example.org/secret-en\""));
         assertTrue(en.getText().contains("See {you} & <b>me</b>\nhttps://example.org/secret-en"));
         assertTrue(en.getText().contains("Message from the survey owner:\n\nSee {you}"));
         assertTrue(en.getText().contains("written by the survey owner"));

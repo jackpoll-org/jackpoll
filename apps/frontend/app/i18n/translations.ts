@@ -423,7 +423,7 @@ export const en = {
   "builder.notify.receipts": "Offer respondents an emailed receipt",
   "builder.notify.receiptMessage": "Text of the email",
   "builder.notify.receiptMessageHelp":
-    "Leave empty to use the default text. For links, write out the full address. Survey visitors can't see this text; it is only sent by email. If a short-answer question uses the validation pattern “Email address”, respondents can take that address over with one click.",
+    "Leave empty to use the default text. Write links as a full address or as [text](https://…); they are clickable in the email, and the site's address is shown after a [text] link. Survey visitors can't see this text; it is only sent by email. If a short-answer question uses the validation pattern “Email address”, respondents can take that address over with one click.",
   "builder.notify.receiptPreview": "Receipt preview",
   "builder.notify.receiptSubject": "Subject: [Jackpoll] Your response to “{title}”",
   "builder.notify.receiptBody":
@@ -1982,7 +1982,7 @@ export const de: Partial<Record<TranslationKey, string>> = {
   "builder.notify.receipts": "Teilnehmenden eine E-Mail-Bestätigung anbieten",
   "builder.notify.receiptMessage": "Text der E-Mail",
   "builder.notify.receiptMessageHelp":
-    "Leer lassen für den Standardtext. Links bitte als vollständige Adresse schreiben. Der Text steht nur in der E-Mail und ist in der Umfrage nicht zu sehen. Hat eine Kurzantwort-Frage bei der Validierung das Muster „E-Mail-Adresse“, können Teilnehmende diese Adresse mit einem Klick übernehmen.",
+    "Leer lassen für den Standardtext. Links als vollständige Adresse oder als [Text](https://…) schreiben, in der E-Mail sind sie anklickbar; hinter einem [Text]-Link steht zusätzlich die Adresse der Website. Der Text steht nur in der E-Mail und ist in der Umfrage nicht zu sehen. Hat eine Kurzantwort-Frage bei der Validierung das Muster „E-Mail-Adresse“, können Teilnehmende diese Adresse mit einem Klick übernehmen.",
   "builder.notify.receiptPreview": "Vorschau der Bestätigung",
   "builder.notify.receiptSubject": "Betreff: [Jackpoll] Deine Antwort auf „{title}“",
   "builder.notify.receiptBody":
@@ -3533,7 +3533,7 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   "builder.notify.receipts": "Proposer aux répondants un accusé de réception par e-mail",
   "builder.notify.receiptMessage": "Texte de l’e-mail",
   "builder.notify.receiptMessageHelp":
-    "Laissez vide pour utiliser le texte par défaut. Écrivez les liens avec leur adresse complète. Ce texte n’est envoyé que par e-mail et n’est pas visible dans le sondage. Si une question « Réponse courte » utilise le format « Adresse e-mail » sous Validation, les répondants peuvent reprendre cette adresse en un clic.",
+    "Laissez vide pour utiliser le texte par défaut. Écrivez les liens avec leur adresse complète ou sous la forme [texte](https://…) ; ils sont cliquables dans l’e-mail, et l’adresse du site s’affiche après un lien [texte]. Ce texte n’est envoyé que par e-mail et n’est pas visible dans le sondage. Si une question « Réponse courte » utilise le format « Adresse e-mail » sous Validation, les répondants peuvent reprendre cette adresse en un clic.",
   "builder.notify.receiptPreview": "Aperçu de l’accusé de réception",
   "builder.notify.receiptSubject": "Objet : [Jackpoll] Votre réponse à « {title} »",
   "builder.notify.receiptBody":

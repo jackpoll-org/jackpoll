@@ -7,6 +7,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** The branded mail layout: escaping, and HTML/text parity. */
 class EmailLayoutTest {
@@ -105,5 +107,76 @@ class EmailLayoutTest {
 
         assertTrue(mail.html().contains("Your code is 123456"));
         assertTrue(mail.html().contains("display:none"));
+    }
+
+    private String linked(String text) {
+        return layout().textWithLinks(text).build().html().replaceAll(" style=\"[^\"]*\"", "");
+    }
+
+    @Test
+    @DisplayName("addresses and labelled links in the owner's text become clickable")
+    void linksInText() {
+        assertTrue(linked("Go to https://example.org/a?b=1&c=2.\nBye")
+            .contains("Go to <a href=\"https://example.org/a?b=1&amp;c=2\">https://example.org/a?b=1&amp;c=2</a>.<br>Bye"));
+        assertTrue(linked("(siehe www.example.org)")
+            .contains("(siehe <a href=\"https://www.example.org\">www.example.org</a>)"));
+        assertTrue(linked("[Zum <Plan>](https://example.org/plan_(1)), danke")
+            .contains("<a href=\"https://example.org/plan_(1)\">Zum &lt;Plan&gt;</a> (example.org), danke"));
+        assertTrue(linked("https://a.example https://b.example")
+            .contains("<a href=\"https://a.example\">https://a.example</a> <a href=\"https://b.example\">https://b.example</a>"));
+        assertTrue(layout().textWithLinks("[Plan $1](https://example.org/p)\nwww.example.org").build().text()
+            .contains("Plan $1: https://example.org/p\nwww.example.org"));
+    }
+
+    @ParameterizedTest
+    @DisplayName("a link ends where the address ends")
+    @CsvSource(delimiter = '|', value = {
+        "https://example.org\u00A0weiter | https://example.org",
+        "https://example.org\u202Fweiter | https://example.org",
+        "https://example.org/a\u200B | https://example.org/a",
+        "https://bank.example\u200B.evil.example | https://bank.example.evil.example",
+        "https://example.org/a[1] | https://example.org/a[1]",
+        "›https://example.org/a‹ | https://example.org/a",
+        "https://example.org,info@example.org | https://example.org",
+        "(https://example.org/a_(b)) | https://example.org/a_(b)",
+        "‚https://example.org/a‘… | https://example.org/a",
+        "[siehe https://example.org/a] | https://example.org/a",
+        "Anmeldung.https://example.org/a | https://example.org/a",
+        "Auf https://example.org: hier | https://example.org",
+        "https://example.org:8080/a | https://example.org:8080/a",
+        "https://münchen.example/ä | https://münchen.example/ä",
+        "https://mu\u0308nchen.example/a | https://münchen.example/a",
+        "[ ](https://example.org) | https://example.org",
+    })
+    void linkBoundaries(String text, String url) {
+        assertTrue(linked(text).contains("<a href=\"" + url + "\">" + url + "</a>"), linked(text));
+    }
+
+    @Test
+    @DisplayName("a labelled link names its real host and hidden characters are dropped")
+    void labelledLinksShowTheirTarget() {
+        assertTrue(linked("[https://bank.example](https://evil.example/x)")
+            .contains("<a href=\"https://evil.example/x\">https://bank.example</a> (evil.example)"));
+        assertTrue(linked("[Login](https://bank.example" + "\u3164".repeat(4000) + ".evil.example/)")
+            .contains("Login</a> (bank.example.evil.example)"));
+        assertTrue(linked("www.example.org/?u=https://a.example")
+            .contains("<a href=\"https://www.example.org/?u=https://a.example\">"));
+        assertTrue(linked("[a\u202Eb](https://e.org/\u0000c\u2066)\r\nBye\u0001")
+            .contains("<a href=\"https://e.org/c\">ab</a> (e.org)<br>Bye</p>"));
+    }
+
+    @Test
+    @DisplayName("only web addresses are linked and they cannot break out of the attribute")
+    void unsafeLinksStayText() {
+        for (String text : List.of("[x](javascript:alert(1))", "[x](data:text/html,1)", "a@www.example.org", "[x] (y)", "[x](optional)", "www...", "https://",
+            "https://bank.example@evil.example", "https://bank.example:pw@evil.example", "https://evil.example\\@bank.example",
+            "[x](https://bank.example\\evil.example)", "https://evil.example%2Ebank.example/", "https://evil.example\u3002bank.example/",
+            "[x](https://bank.example\u034F.evil.example/)")) {
+            assertFalse(linked(text).split("<p>")[1].split("</p>")[0].contains("<a "), text);
+        }
+        assertTrue(linked("https://example.org/\"onclick=\"x").contains("href=\"https://example.org/\">"));
+        assertTrue(linked("[x](https://example.org/\"onclick='x)").contains("href=\"https://example.org/&quot;onclick=&#39;x\">"));
+        assertTrue(linked("[a](https://e.org/" + "x".repeat(4900) + ")").contains("x\">a</a> (e.org)"));
+        assertTrue(linked("[a](https://e.org/" + "()".repeat(2400) + ")").contains("()\">a</a> (e.org)"));
     }
 }

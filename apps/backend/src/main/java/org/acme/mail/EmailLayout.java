@@ -1,7 +1,9 @@
 package org.acme.mail;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Renders transactional emails in the product's own visual language: the same
@@ -86,8 +88,32 @@ public final class EmailLayout {
             if (blank(value)) return this;
             return block(
                 "<p style=\"margin:0 0 16px;font-size:15px;line-height:24px;color:"
-                    + FOREGROUND + ";\">" + esc(value).replace("\n", "<br>") + "</p>",
+                    + FOREGROUND + ";\">" + esc(value) + "</p>",
                 value);
+        }
+
+        public Builder textWithLinks(String text) {
+            if (blank(text)) return this;
+            String value = Normalizer.normalize(HIDDEN.matcher(text).replaceAll(""), Normalizer.Form.NFC);
+            var html = new StringBuilder();
+            var matcher = LINK.matcher(value);
+            int from = 0;
+            while (matcher.find()) {
+                String label = matcher.group("label");
+                String url = label != null ? matcher.group("url") : withoutTrailingPunctuation(matcher.group());
+                html.append(esc(value.substring(from, matcher.start())))
+                    .append("<a href=\"").append(esc(url.regionMatches(true, 0, "www.", 0, 4) ? "https://" + url : url))
+                    .append("\" style=\"color:" + BRAND + ";text-decoration:underline;word-break:break-word;\">")
+                    .append(esc(label != null ? label : url)).append("</a>");
+                if (label != null) html.append(" (").append(esc(matcher.group("host"))).append(")");
+                from = label != null ? matcher.end() : matcher.start() + url.length();
+            }
+            html.append(esc(value.substring(from)));
+            return block(
+                "<p style=\"margin:0 0 16px;font-size:15px;line-height:24px;color:"
+                    + FOREGROUND + ";\">" + html.toString().replace("\n", "<br>") + "</p>",
+                LINK.matcher(value).replaceAll(m -> java.util.regex.Matcher.quoteReplacement(
+                    m.group(1) == null ? m.group() : m.group(1) + ": " + m.group(2))));
         }
 
         /** A secondary paragraph (muted) for context that isn't the main message. */
@@ -313,6 +339,30 @@ public final class EmailLayout {
     }
 
     private record Link(String label, String url) {}
+
+    private static final String URL_END = "\\p{Z}\\p{C}<>";
+    private static final String HOST_CHARS = "[\\p{L}\\p{N}][\\p{L}\\p{N}._-]*+(?::\\d+)?+"
+        + "(?![%\\u3002\\uFF0E\\uFF61\\p{M}\\p{Cf}]|[^/?#," + URL_END + "]*[@\\\\])";
+    private static final Pattern LINK = Pattern.compile(
+        "\\[(?<label>(?=[^\\[\\]\\n]*[^\\[\\]\\p{Z}\\p{C}])[^\\[\\]\\n]++)]"
+            + "\\((?<url>(?:https?://|(?=www\\.))(?<host>" + HOST_CHARS + ")"
+            + "(?:[/?#](?:[^()" + URL_END + "]++|\\([^()" + URL_END + "]*+\\))*+)?+)\\)"
+            + "|(?:(?<![\\p{L}\\p{N}])https?://|(?<![\\p{L}\\p{N}\\p{Cf}@./])(?=www\\.[\\p{L}\\p{N}]))" + HOST_CHARS
+            + "(?:[/?#][^\"" + URL_END + "]*+)?+", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HIDDEN = Pattern.compile("[\\p{Cc}&&[^\\n\\t]]"
+        + "|[\\u00AD\\u061C\\u115F\\u1160\\u200B\\u200E\\u200F\\u202A-\\u202E\\u2060\\u2066-\\u2069\\u3164\\uFEFF\\uFFA0]");
+
+    private static String withoutTrailingPunctuation(String url) {
+        int end = url.length();
+        while (".,;:!?'*“”„‚»«›‹‘’…".indexOf(url.charAt(end - 1)) >= 0
+            || endsUnopened(url.substring(0, end), '(', ')') || endsUnopened(url.substring(0, end), '[', ']')) end--;
+        return url.substring(0, end);
+    }
+
+    private static boolean endsUnopened(String url, char open, char close) {
+        return url.charAt(url.length() - 1) == close
+            && url.chars().map(c -> c == open ? 1 : c == close ? -1 : 0).sum() < 0;
+    }
 
     private static boolean blank(String value) {
         return value == null || value.isBlank();

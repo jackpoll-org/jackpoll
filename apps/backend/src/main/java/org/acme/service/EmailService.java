@@ -108,7 +108,8 @@ public class EmailService {
             .preheader(COPY.t(lang, "receipt.preheader", title))
             .heading(COPY.t(lang, "receipt.heading"))
             .muted(blank(message) ? null : COPY.t(lang, "receipt.from.owner"))
-            .paragraph(blank(message) ? COPY.t(lang, "receipt.body", title) : message);
+            .paragraph(blank(message) ? COPY.t(lang, "receipt.body", title) : null)
+            .textWithLinks(message);
         if (!blank(runLabel)) {
             builder.row(COPY.t(lang, "receipt.run"), runLabel);
         }
